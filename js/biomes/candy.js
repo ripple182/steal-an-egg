@@ -56,7 +56,7 @@ function swirlGeo(arms, frac, twist = 2.7, rings = 5) {
 function swirl(colors, r, th = r * 0.3, arms = 3, seg = 18, back = true, twist = 2.7) {
   const g = group(rot(cyl(colors[0], r, r, th, 0, 0, 0, seg), PI / 2)), n = colors.length;
   for (let j = 1; j < n; j++) for (const s of back ? [1, -1] : [1]) {
-    const m = swap(swirlGeo(arms, 1 / n, twist))(colors[j], r, r, r, 0, 0, s * (th / 2 + 0.02 * Math.max(1, r * 0.6)));
+    const m = swap(swirlGeo(arms, 1 / n, twist))(colors[j], r, r, r, 0, 0, s * (th / 2 + 0.02 * Math.max(1, r * 1.3)));
     m.rotation.set(0, s < 0 ? PI : 0, j / n * PI * 2 / arms); g.add(m);
   }
   return g;
@@ -187,7 +187,7 @@ function buildScenery() {
   const patch = (c, w, d, x, z, y = 0.035) => { const m = disc(c, 1, x, y, z, 16); m.scale.set(w, 1, d); st.add(m); };
   for (const [c, w, d, x, z] of [['#ffc9e6', 8, 6, -18, -10], ['#ffd9b0', 7, 5, 17, -28], ['#c9f5e4', 9, 6, 27, -14], ['#d9ccff', 8, 5, -15, -56], ['#cdeeff', 8, 6, -37, -38], ['#fff0b8', 8, 5, 19, -82], ['#c9f5e4', 9, 5, -26, -74], ['#ffc9e6', 7, 7, 38, -30], ['#d9ccff', 7, 6, 36, -80]]) patch(c, w, d, x, z);
   st.add(flatSwirl([CREAM, '#ff9fd1', '#a5e2ff'], 5, -14.8, 0.045, -36), flatSwirl(['#fff3c4', '#c8b0ff', '#ffb0d8'], 5.4, 15.5, 0.045, -18.5), flatSwirl([CREAM, '#9bf0d4', '#ffd98a'], 4.6, 13.6, 0.045, -75));
-  for (let i = 0; i < 420; i++) { const x = (r() * 2 - 1) * 43, z = -1 - r() * 88; if (abs(x) < 6.4 || nd(x, z) < 6.5) continue; const f = flake([HOT, SKY, LEMON, '#3fcf9c', '#8d62f0', WHITE, '#ff8a3c'][i % 7], 0.17, 1, 0.75, x, 0.075, z); f.rotation.y = r() * 3; f.castShadow = false; st.add(f); }
+  for (let i = 0; i < 290; i++) { const x = (r() * 2 - 1) * 43, z = -1 - r() * 88; if (abs(x) < 6.4 || nd(x, z) < 6.5) continue; const f = flake([HOT, SKY, LEMON, '#3fcf9c', '#8d62f0', WHITE, '#ff8a3c'][i % 7], 0.17, 1, 0.75, x, 0.075, z); f.rotation.y = r() * 3; f.castShadow = false; st.add(f); }
   for (let z = -2.2, i = 0; z > -90; z -= 2.6, i++) for (const s of [-1, 1]) st.add(rot(ball(PASTEL[(i + (s > 0 ? 2 : 0)) % 6], 0.6, 0.42, 1.15, s * (6.35 + (i % 3) * 0.1), 0.16, z, 6), 0, (r() - 0.5) * 0.8)); // jelly bean kerb
   for (let i = 0; i < 46; i++) { const x = (r() * 2 - 1) * 42, z = -2 - r() * 86; if (abs(x) < 9.3 || nd(x, z) < 8 || (x > 0 && lane(x, z) < 3)) continue; const s = 0.7 + r() * 0.6; st.add(rot(ball(PASTEL[i % 6], 0.62 * s, 0.5 * s, 1.15 * s, x, 0.2 * s, z, 6), 0, r() * 3)); }
 
@@ -302,7 +302,7 @@ function buildBoss() {
   const legs = [-1, 1].map(s => { const l = group(ball(G, 3.5, 4, 3.6, 0, -0.7, 0, 13), ball(G, 3.3, 2, 4.5, 0, -1.7, 0.6, 13), ball(G2, 1.9, 0.5, 2, 0, -2.52, 0.4, 10)); for (const x of [-0.95, 0, 0.95]) l.add(ball(G2, 0.85, 0.5, 0.9, x, -2.42, 1.9 - abs(x) * 0.25, 8), ball(DG, 0.8, 0.9, 0.8, x, -1.7, 2.65 - abs(x) * 0.28, 7)); l.position.set(s * 2.1, HY, 0); rig.add(fuse(l)); return { l, s }; });
   // head
   const head = group(); head.position.set(0, 6.5, 0.1); torso.add(head);
-  head.add(ball(G, 6.9, 5.6, 6, 0, 2.2, 0.3, 20), ball(G2, 3.7, 2.7, 2.7, 0, 1.25, 2.95, 14), ball('#4a0618', 2.4, 1.1, 1.8, 0, 0.45, 2.75, 9), ball(INKY, 1.35, 0.95, 0.85, 0, 2.05, 4.1, 11), ball(GL, 0.4, 0.24, 0.2, -0.22, 2.3, 4.45, 6));
+  head.add(ball(G, 6.9, 5.6, 6, 0, 2.2, 0.3, 20), ball(G2, 3.7, 2.7, 2.7, 0, 1.25, 2.95, 14), ball(INKY, 1.35, 0.95, 0.85, 0, 2.05, 4.1, 11), ball(GL, 0.4, 0.24, 0.2, -0.22, 2.3, 4.45, 6));
   head.add(rot(torus(INKY, 0.62, 0.09, -0.6, 1.1, 4.18, PI), 0.25, -0.18, PI), rot(torus(INKY, 0.62, 0.09, 0.6, 1.1, 4.18, PI), 0.25, 0.18, PI), rot(ball(GL, 0.5, 1.4, 0.3, -2.55, 3.35, 1.95, 7), -0.4, -0.8, -0.5));
   for (const s of [-1, 1]) head.add(ball(gummy('#ff7f8e', '#ff4a66', '#ffd9c0', 0.5), 1.1, 0.75, 0.5, s * 2.45, 1.35, 2.45, 8), box(SUGAR, 0.5, 0.55, 0.42, s * 0.36, 0.42, 3.75), box(SUGAR, 0.46, 0.62, 0.42, s * 0.95, 0.46, 3.55));
   const jaw = group(ball(G2, 3, 1.2, 2.5, 0, -0.25, 1.05, 12), ball('#4a0618', 2.4, 0.6, 1.9, 0, 0.12, 1.05, 9), ball('#ff9ad0', 1.4, 0.45, 1.4, 0, 0.32, 1.15, 8)); for (const x of [-0.75, -0.25, 0.25, 0.75]) jaw.add(box(SUGAR, 0.44, 0.45, 0.4, x, 0.38, 2 - abs(x) * 0.3)); jaw.position.set(0, 0.35, 1.7); head.add(fuse(jaw));
@@ -321,6 +321,7 @@ function buildBoss() {
   crown.add(cyl(CR, 2, 1.85, 0.75, 0, 0.35, 0, 14), rot(torus(SUGAR, 1.95, 0.2, 0, 0.05, 0), PI / 2), rot(torus(SUGAR, 2.05, 0.2, 0, 0.72, 0), PI / 2));
   for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + PI / 2, f = i === 0; crown.add(octa(CRYSTAL[i % 3], f ? 1.1 : 0.9, f ? 2.9 : 2.2, 0.8, cos(a) * 1.75, f ? 1.7 : 1.45, sin(a) * 1.75), ball(PASTEL[i % 6], 0.6, 0.6, 0.45, cos(a + 0.45) * 2, 0.38, sin(a + 0.45) * 2, 7)); }
   crown.position.set(0, 4.55, 0); head.add(fuse(crown)); fuse(head);
+  const throat = ball('#4a0618', 2.5, 1, 2, 0, 0.4, 2.5, 10); head.add(throat);
   const bubble = ball(new THREE.MeshStandardMaterial({ color: '#ff8fd0', emissive: '#ff4fa3', emissiveIntensity: 0.3, roughness: 0.1, transparent: true, opacity: 0.72 }), 1, 1, 1, 0.55, 1.75, 4.4, 14); bubble.castShadow = false; head.add(bubble);
 
   const P = { sit: 1, shut: 1, brow: 0, jaw: 0, lean: 0, hx: 0.4, arm: 0, spread: 0.3, y: 0, run: 0, walk: 0, bub: 1, glow: 0, sq: 0, slump: 1 }, T = { ...P };
@@ -355,7 +356,7 @@ function buildBoss() {
     head.scale.set(1 + j2 * 0.5, 1 - j2 * 0.9, 1 + j2 * 0.5); head.rotation.set(P.hx + j2 * 1.1, (1 - L) * (1 - R) * sin(t * 0.8) * 0.16, sw * (R * 0.09 + W * 0.05) + L * 0.12 * sin(t * 0.75));
     for (const { l, s } of legs) { const c = s * sw; l.rotation.x = -L * 1.42 - c * (R * 1.05 + W * 0.45); l.rotation.y = s * (L * 0.32 + 0.1); l.position.y = HY + max0(s * cos(ph)) * (R * 0.9 + W * 0.35); l.position.x = s * (2.1 + L * 0.3); l.position.z = L * 0.5; l.scale.set(1 + j1 * 0.4, 1 - j1 * 0.4, 1); }
     for (const { a, s } of arms) { a.rotation.x = P.arm + s * sw * (R * 0.6 + W * 0.45) + R * j2 * 2; a.rotation.z = s * (P.spread + j2 * 0.8 + br * 0.02); a.rotation.y = -s * R * 0.25; }
-    jaw.rotation.x = P.jaw * 0.62 + L * max0(br) * 0.07; jaw.position.y = 0.35 - P.jaw * 0.15;
+    jaw.rotation.x = P.jaw * 0.85 + L * max0(br) * 0.07; jaw.position.y = 0.35 - P.jaw * 0.3; throat.scale.y = 0.7 + P.jaw * 1.9; throat.position.y = 0.45 - P.jaw * 0.6;
     const sh = Math.max(P.shut, L < 0.2 && t % 3.9 < 0.14 ? 1 : 0); for (const l of lids) l.rotation.x = lerp(-0.75, 1.5, sh); for (const l of lashes) l.visible = sh > 0.85; for (const l of looks) { l.visible = sh < 0.8; l.position.x = (1 - R) * sin(t * 0.8) * 0.08; }
     for (const { b, s } of brows) { b.rotation.z = s * (P.brow * 0.42 - 0.08); b.position.y = 4.3 - max0(P.brow) * 0.24 - L * 0.1; }
     iris.emissiveIntensity = P.glow * 0.9;
@@ -436,11 +437,11 @@ function chocofox() {
   for (let i = 0; i < 6; i++) body.add(rot(rock(GO2, 0.3, 0.2, 0.34, sin(i * 2.4) * 0.38, 0.72 - (i % 2) * 0.12, -0.1 - i * 0.12), i, i * 2, 0));
   body.add(rot(torus(mat('#ff3d6e'), 0.42, 0.08, 0, 0.88, 0.45), 1.05), ball(GO2, 0.26, 0.26, 0.26, 0, 0.62, 0.92, 9)); for (const s of [-1, 1]) body.add(rot(cone('#ff3d6e', 0.16, 0.36, s * 0.22, 0.75, 0.88, 5), 0, 0, s * PI / 2));
   const tail = group(ball(GO, 0.55, 0.6, 0.8, 0, 0.1, -0.35, 10), ball(GO, 0.72, 0.8, 0.8, 0, 0.42, -0.75, 11), ball(GO2, 0.6, 0.8, 0.6, 0, 0.9, -0.92, 10), ball(CR, 0.4, 0.66, 0.4, 0, 1.28, -0.9, 9)); tail.position.set(0, 0.45, -0.8); body.add(tail);
-  head.position.set(0, 1.12, 0.62); body.add(head); head.add(ball(CH, 1.15, 1, 0.98, 0, 0.18, 0, 15), rot(cone(CR, 0.32, 0.62, 0, 0.02, 0.55, 8), PI / 2), ball(CD, 0.2, 0.16, 0.16, 0, 0.07, 0.85, 8), ball(CR, 0.5, 0.42, 0.4, -0.36, 0, 0.26, 9), ball(CR, 0.5, 0.42, 0.4, 0.36, 0, 0.26, 9), rot(ball(mat('#d99a70', { emissive: '#a05a30', ei: 0.5 }), 0.1, 0.28, 0.07, -0.42, 0.45, 0.28, 6), -0.3, 0, -0.6));
+  head.position.set(0, 1.12, 0.62); body.add(head); head.add(ball(CH, 1.15, 1, 0.98, 0, 0.18, 0, 15), rot(cone(CR, 0.33, 0.5, 0, 0.02, 0.5, 8), PI / 2), ball(CD, 0.22, 0.18, 0.18, 0, 0.08, 0.71, 8), ball(CR, 0.5, 0.42, 0.4, -0.36, 0, 0.26, 9), ball(CR, 0.5, 0.42, 0.4, 0.36, 0, 0.26, 9), rot(ball(mat('#d99a70', { emissive: '#a05a30', ei: 0.5 }), 0.1, 0.28, 0.07, -0.42, 0.45, 0.28, 6), -0.3, 0, -0.6));
   for (const s of [-1, 1]) head.add(rot(cone(GO, 0.3, 0.72, s * 0.38, 0.8, -0.02, 5), 0, 0, -s * 0.24), rot(cone(CR, 0.16, 0.44, s * 0.37, 0.76, 0.14, 4), 0, 0, -s * 0.24)); head.add(octa(GO2, 0.24, 0.34, 0.14, 0, 0.52, 0.46));
   const eyes = [-1, 1].map(s => eye(s * 0.27, 0.27, 0.43, 0.27, s * 0.3)); 
   const legs = [[-0.28, 0.42], [0.28, 0.42], [-0.3, -0.5], [0.3, -0.5]].map(([x, z], i) => legAt(x, 0.65, z, cyl(i < 2 ? CH : GO, 0.17, 0.15, 0.5, 0, -0.25, 0, 8), ball(CD, 0.34, 0.26, 0.42, 0, -0.52, 0.05, 8))); g.add(...legs);
-  const hM = new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }), halo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.35, 28).rotateX(-PI / 2), hM); halo.position.y = 0.06; g.add(halo);
+  const hM = new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.4, depthWrite: false }), halo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.35, 28).rotateX(-PI / 2), hM); halo.position.y = 0.06; g.add(halo);
   const sp = group(); for (let i = 0; i < 8; i++) { const a = i / 4 * PI; sp.add(octa(GO2, 0.13, i % 2 ? 0.34 : 0.2, 0.13, cos(a) * 1.4, (i % 3) * 0.42 - 0.3, sin(a) * 1.4)); } sp.position.y = 1.2; g.add(sp);
   return { group: g, update: animate({ body, head, legs, eyes, rigid: [tail, sp], freq: 12, bob: 0.17, extra(T, mv, ph) { tail.rotation.set(0.1 + mv * -0.25, sin(T * 2.1) * 0.35, 0); sp.rotation.y = T * 1.1; sp.position.y = 1.2 + sin(T * 1.6) * 0.15; hM.opacity = 0.35 + sin(T * 3) * 0.15; halo.scale.setScalar(1.05 + sin(T * 3) * 0.08); } }) };
 }
@@ -451,11 +452,11 @@ function licoricewolf() {
   for (let i = 0; i < 5; i++) { const z = 0.55 - i * 0.35, h = 0.55 - i * 0.06; body.add(rot(limb(i % 2 ? K2 : K, [0, 0.8 - i * 0.03, z], [0, 1.25 + h * 0.5 - i * 0.12, z - 0.35], 0.2, 0.02, 5), 0)); }
   for (let i = 0; i < 9; i++) { const a = -0.6 + i / 8 * 4.3; body.add(limb(i % 2 ? K : K2, [cos(a) * 0.4, 0.75 + sin(a) * 0.4, 0.55], [cos(a) * 0.85, 0.7 + sin(a) * 0.85, 0.15], 0.17, 0.03, 5)); } // twisted mane
   const tail = group(); { let p = [0, 0, 0]; for (let i = 0; i < 10; i++) { const a = i * 0.42, n = [0, p[1] + sin(0.5 + a) * 0.24, p[2] - cos(0.5 + a) * 0.24]; tail.add(limb(i % 2 ? RD : K, p, n, 0.17 - i * 0.008, 0.16 - i * 0.008, 6)); p = n; } } tail.position.set(0, 0.55, -0.95); body.add(tail);
-  head.position.set(0, 1.12, 0.85); body.add(head); head.add(ball(K, 1.08, 0.95, 0.95, 0, 0.18, 0, 12), ball(K2, 0.56, 0.42, 0.75, 0, 0.04, 0.52, 10), ball(K, 0.24, 0.18, 0.18, 0, 0.2, 0.88, 8), rot(torus(RD, 0.24, 0.03, 0, -0.04, 0.68, PI), 0.2, 0, PI));
-  for (const s of [-1, 1]) head.add(rot(cone(K, 0.25, 0.8, s * 0.36, 0.82, -0.05, 5), -0.1, 0, -s * 0.2), rot(cone(RD, 0.12, 0.45, s * 0.35, 0.76, 0.1, 4), -0.1, 0, -s * 0.2), rot(cone('#fff2f5', 0.06, 0.2, s * 0.17, -0.16, 0.74, 5), PI), rot(limb(K2, [s * 0.4, 0, 0.1], [s * 0.8, -0.15, -0.15], 0.2, 0.02, 5)), rot(box(K, 0.38, 0.1, 0.16, s * 0.27, 0.46, 0.46), 0, 0, s * 0.4));
+  head.position.set(0, 1.12, 0.85); body.add(head); head.add(ball(K, 1.08, 0.95, 0.95, 0, 0.18, 0, 12), ball(K2, 0.56, 0.42, 0.75, 0, 0.04, 0.52, 10), ball(K, 0.24, 0.18, 0.18, 0, 0.2, 0.88, 8));
+  for (const s of [-1, 1]) head.add(rot(cone(K, 0.25, 0.8, s * 0.36, 0.82, -0.05, 5), -0.1, 0, -s * 0.2), rot(cone(RD, 0.12, 0.45, s * 0.35, 0.76, 0.1, 4), -0.1, 0, -s * 0.2), rot(cone('#fff2f5', 0.06, 0.2, s * 0.17, -0.16, 0.74, 5), PI), rot(limb(K2, [s * 0.4, 0, 0.1], [s * 0.8, -0.15, -0.15], 0.2, 0.02, 5)), rot(box(K, 0.3, 0.1, 0.16, s * 0.25, 0.46, 0.46), 0, 0, s * 0.4));
   const eyes = [-1, 1].map(s => eye(s * 0.27, 0.27, 0.42, 0.28, s * 0.35, RD)); 
   const legs = [[-0.34, 0.5], [0.34, 0.5], [-0.32, -0.6], [0.32, -0.6]].map(([x, z]) => legAt(x, 0.9, z, cyl(K, 0.2, 0.14, 0.7, 0, -0.35, 0, 7), cyl(RD, 0.165, 0.165, 0.08, 0, -0.45, 0, 7), cyl(RD, 0.165, 0.165, 0.08, 0, -0.62, 0, 7), ball(K2, 0.38, 0.28, 0.5, 0, -0.76, 0.07, 8))); g.add(...legs);
-  const aM = new THREE.MeshBasicMaterial({ color: '#ff1838', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }), aura = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.5, 24).rotateX(-PI / 2), aM), sh = disc(mat('#0c0610', { opacity: 0.5 }), 1.3, 0, 0.05, 0, 20); aura.position.y = 0.07; g.add(sh, aura);
+  const aM = new THREE.MeshBasicMaterial({ color: '#ff1838', transparent: true, opacity: 0.4, depthWrite: false }), aura = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.5, 24).rotateX(-PI / 2), aM), sh = disc(mat('#0c0610', { opacity: 0.5 }), 1.3, 0, 0.05, 0, 20); aura.position.y = 0.07; g.add(sh, aura);
   const sw = group(); for (let i = 0; i < 6; i++) { const a = i / 3 * PI; sw.add(i % 2 ? octa(RD, 0.13, 0.26, 0.13, cos(a) * 1.35, sin(i * 2) * 0.5, sin(a) * 1.35) : rot(cyl(K, 0.17, 0.17, 0.12, cos(a) * 1.35, sin(i * 2) * 0.5, sin(a) * 1.35, 9), 1.1, a)); } sw.position.y = 1.3; g.add(sw);
   return { group: g, update: animate({ body, head, legs, eyes, rigid: [tail, sw], freq: 11, bob: 0.16, extra(T, mv) { RD.emissiveIntensity = 1.4 + sin(T * 3.4) * 0.6; tail.rotation.set(0, sin(T * 1.7) * 0.4, 0); sw.rotation.y = -T * 0.8; aM.opacity = 0.3 + sin(T * 3.4) * 0.14; aura.scale.setScalar(1 + sin(T * 1.7) * 0.07); } }) };
 }
