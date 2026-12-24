@@ -1,0 +1,320 @@
+import * as THREE from 'three';
+import * as D from './data.js';
+import { mat, cone, torus, makeEgg, group, omegaMat, tickEggs } from './kit.js';
+import { buildPlayer } from './player.js';
+import { buildHome } from './home.js';
+import { createUI } from './ui.js';
+import { audio } from './audio.js';
+import { createFX } from './fx.js';
+import forest from './biomes/forest.js';
+import farm from './biomes/farm.js';
+import jungle from './biomes/jungle.js';
+import desert from './biomes/desert.js';
+import snow from './biomes/snow.js';
+import volcano from './biomes/volcano.js';
+import harvest from './biomes/harvest.js';
+import mountains from './biomes/mountains.js';
+import christmas from './biomes/christmas.js';
+import kitchen from './biomes/kitchen.js';
+import mystic from './biomes/mystic.js';
+import reef from './biomes/reef.js';
+import skylands from './biomes/skylands.js';
+import space from './biomes/space.js';
+import candy from './biomes/candy.js';
+import school from './biomes/school.js';
+import deepsea from './biomes/deepsea.js';
+import { EXTRAS } from './extras.js';
+import { FROSTS } from './frost.js';
+import { buildShop, buildHat } from './shop.js';
+const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea }, { BIOMES, SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
+// The omega of every biome is that biome's boss, shrunk to pet size.
+function bossPet(i) {
+  const b = PACKS[i].buildBoss(), g = new THREE.Group(), gems = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.OctahedronGeometry(.17), omegaMat)); b.group.scale.setScalar(3.3 / b.height); g.add(b.group, ...gems);
+  let c = Math.random() * 9; for (let k = 0; k < 60; k++) b.update(1 / 30, c += 1 / 30, 'return', 1);   // get up from the sleeping pose
+  return { group: g, update(dt, t, moving) { const d = dt * (moving ? 1 : .3); b.update(d, c += d, 'return', 1); gems.forEach((m, k) => { const a = t * 1.3 + k * Math.PI / 2; m.position.set(Math.cos(a) * 1.75, 1.7 + Math.sin(t * 2 + k * 2) * .6, Math.sin(a) * 1.75); m.rotation.y = t * 2; }); } };
+}
+const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || PACKS[i].animals[id])(); };
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const KEY = 'steal-an-egg-v1', isTouch = matchMedia('(pointer: coarse)').matches;
+
+// ---------- save ----------
+const fresh = () => ({ coins: 0, level: 0, xp: 0, pen: 1, bar: 1, slots: [], found: {}, muted: false, uid: 1, steals: 0, best: 0, claimed: {}, hats: {}, hat: null, boost: { soda: 0, coins2: 0 }, luck: false, shield: false });
+let S = fresh();
+// Slots are matched by animal id, so saves from before biomes were added or reordered still load.
+function load(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return; const f = fresh(); S = { ...f, ...o, boost: { ...f.boost, ...o.boost } };
+  S.slots = S.slots.filter(s => s.a in SET_OF).map(s => ({ uid: s.uid, a: s.a, b: SET_OF[s.a], left: s.left }));
+  for (const id in S.found) if (SET_OF[id] < N) S.best = Math.max(S.best, SET_OF[id]);
+}
+try { load(JSON.parse(localStorage.getItem(KEY))); } catch {}
+const plain = () => ({ ...S, slots: S.slots.map(({ uid, a, left }) => ({ uid, a, left })) });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(plain())); } catch {} };
+addEventListener('pagehide', save);
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+let ratio = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#a9dcf0'); scene.fog = new THREE.Fog('#cfeadf', 60, 190);
+const cam = new THREE.PerspectiveCamera(58, 1, .1, 420), mirror = new THREE.PerspectiveCamera(62, 300 / 170, .1, 200);
+const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+const hemi = new THREE.HemisphereLight('#ffffff', '#7cb060', 1.55), sun = new THREE.DirectionalLight('#fff0d2', 2.5);
+sun.castShadow = true; sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 5, far: 170 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05;
+scene.add(hemi, sun, sun.target);
+const plane = (c, w, l, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); m.position.set(x, y, z); m.receiveShadow = true; return m; };
+scene.add(plane('#7cc25a', 420, 160, 0, 0, 80));
+const fx = createFX(scene), home = buildHome(); home.setPenLevel(S.pen); home.setBarLevel(S.bar); scene.add(home.group);
+const shop = buildShop(); scene.add(shop.group); const solids = () => [...home.colliders, ...shop.colliders];
+const stars = (() => { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.39996, y = .08 + .9 * (i / n), q = Math.sqrt(1 - y * y); p.set([Math.cos(a) * q * 330, y * 330, Math.sin(a) * q * 330], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); m.frustumCulled = false; scene.add(m); return m; })();
+
+// ---------- biomes, bosses, nests ----------
+const zones = BIOMES.map((B, i) => {
+  const g = new THREE.Group(); g.position.z = D.biomeZ(i); g.add(plane(B.ground, 420, D.ZONE_L, 0, 0, -D.ZONE_L / 2), plane(B.path, 12, D.ZONE_L, 0, .015, -D.ZONE_L / 2)); scene.add(g);
+  const sgn = Math.sign(B.nest.x), n = D.nestWorld(i), boss = { i, model: null, state: 'sleep', time: 0, atk: 3, step: 0, bx: n.x + (sgn < 0 ? 7.5 : 6) * sgn, bz: n.z - 5, face: Math.atan2(-sgn, .5) };
+  boss.x = boss.bx; boss.z = boss.bz; boss.ry = boss.face;
+  return { B, i, g, sc: null, boss, n, cols: [], spots: [0, 1, 2, 3, 4, 5].map(k => ({ x: n.x - sgn * .4 + Math.cos(k * Math.PI / 3 + .4) * 2.7, z: n.z + Math.sin(k * Math.PI / 3 + .4) * 2.7, egg: null })) };
+});
+// Scenery and bosses are built when the player gets near (see buildAhead), which saves memory on tablets.
+function buildZone(z) { if (z.sc) return; z.sc = PACKS[z.i].buildScenery(); z.g.add(z.sc.group); z.cols = z.sc.colliders.map(c => ({ ...c, z: c.z + D.biomeZ(z.i) })); z.boss.model = PACKS[z.i].buildBoss(); z.boss.model.group.visible = false; z.boss.model.group.position.set(z.boss.x, 0, z.boss.z); scene.add(z.boss.model.group); }
+buildZone(zones[0]); buildZone(zones[1]);
+const buildAhead = () => { const z = zones.find(q => !q.sc && P.z < D.biomeZ(q.i) + 270 && P.z > D.biomeZ(q.i + 1) - 270); if (z) buildZone(z); };
+// Keep the screen on while playing, for example during a long workout.
+const stayAwake = () => { if (started && document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', stayAwake);
+scene.add(plane('#1a1530', 420, 200, 0, -.02, D.biomeZ(N) - 100));
+const endWall = group(); for (let i = 0; i < 17; i++) endWall.add(cone(i % 2 ? '#2b2350' : '#3a2f66', 9, 26 + (i * 7 % 13), (i - 8) * 6.4, 10, D.biomeZ(N) - 7 - (i % 3) * 3, 6)); scene.add(endWall);
+const rollRarity = (luck = 1) => { const w = Object.entries(RARITY).map(([k, v]) => [k, v.weight * (v.mult >= 15 ? luck : 1)]); let r = Math.random() * w.reduce((n, q) => n + q[1], 0); for (const [k, v] of w) if ((r -= v) < 0) return k; return 'common'; };
+const beamMats = {}, beamGeo = new THREE.CylinderGeometry(.55, .8, 11, 10, 1, true);
+const beam = r => { beamMats[r] ??= new THREE.MeshBasicMaterial({ color: RARITY[r].color, transparent: true, opacity: .24, depthWrite: false, side: THREE.DoubleSide }); const m = new THREE.Mesh(beamGeo, beamMats[r]); m.position.y = 6; m.name = 'beam'; return m; };
+const TOP = ['legendary', 'secret', 'omega'];
+function spawnEgg(z, s, r) { if (s.egg) scene.remove(s.egg.mesh); const m = makeEgg(z.B.egg, r); if (TOP.includes(r)) m.add(beam(r)); m.position.set(s.x, .15, s.z); scene.add(m); s.egg = { rarity: r, mesh: m, spin: m.getObjectByName('spin') }; }
+let cycle = D.CYCLE, night = 0, counted = 0;
+function refreshEggs(luck = 1) {
+  const top = []; zones.forEach(z => z.spots.forEach((s, k) => { const r = z.i === 0 && k < 2 ? 'common' : rollRarity(luck); spawnEgg(z, s, r); if (r === 'secret' || r === 'omega') top.push({ z, r }); }));
+  // tell the player about the rarest ones, closest biomes first
+  top.sort((a, b) => (b.r === 'omega') - (a.r === 'omega') || a.z.i - b.z.i); return top;
+}
+function announceEggs(top) { const seen = new Set(); let n = 0; for (const { z, r } of top) { const key = z.i + r; if (seen.has(key) || n >= 4) continue; seen.add(key); n++; ui.announce({ text: `${RARITY[r].name} egg spawned in ${['skylands', 'space', 'candy', 'school'].includes(z.B.id) ? '' : 'the '}${z.B.name}!`, sub: r === 'omega' ? `Hatch it to get the boss: ${D.bossShort(z.B)}` : `Guarded by ${z.B.bossName}`, rarity: r }); } }
+let topEggs = refreshEggs();
+
+// ---------- player ----------
+const P = { m: buildPlayer(), x: HOME.spawn.x, z: HOME.spawn.z, vx: 0, vz: 0, ry: Math.PI, spd: 0, mode: 'play', carry: null, slow: 0, barCool: 0, pull: 0, reps: 0, t: 0 };
+scene.add(P.m.group);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+let started = false, yaw = 0, pitch = .42, zoom = 14, swing = 0, dragT = 0, shake = 0, chaser = null, zone = -2, time = 0, incT = 0, saveT = 0, uiT = 0, prompt = null, action = null, hintT = 0, armed = false;
+
+// ---------- pen ----------
+const penB = () => { const h = D.penHalf(S.pen); return { x0: HOME.pen.x - h.hx, x1: HOME.pen.x + h.hx, z0: HOME.pen.z - h.hz, z1: HOME.pen.z + h.hz }; };
+const animalOf = s => SETS[s.b].animals.find(a => a.id === s.a);
+// The rarity shows as a glowing ring on the ground, not over the animal's head.
+const ringMats = {}, ringGeo = new THREE.RingGeometry(1.15, 1.45, 28).rotateX(-Math.PI / 2);
+const rarityRing = r => { ringMats[r] ??= r === 'omega' ? omegaMat : new THREE.MeshBasicMaterial({ color: RARITY[r].color, transparent: true, opacity: .85 }); const m = new THREE.Mesh(ringGeo, ringMats[r]); m.position.y = .16; return m; };
+const live = new Map(); // uid -> {mesh, model, x, z, tx, tz, wait, ry}
+function addLive(s) {
+  const b = penB(), k = S.slots.indexOf(s), rar = animalOf(s).rarity, cols = Math.max(3, Math.floor((b.x1 - b.x0 - 6) / 2.8));
+  let L = live.get(s.uid); const o = L ? { x: L.x, z: L.z } : s.left <= 0 ? { x: b.x0 + 2 + Math.random() * (b.x1 - b.x0 - 4), z: b.z0 + 6 + Math.random() * (b.z1 - b.z0 - 8) } : { x: b.x0 + 3.5 + (k % cols) * 2.8, z: b.z1 - 3 - Math.floor(k / cols) * 3 }; if (L) scene.remove(L.g);
+  if (s.left > 0) { const g = makeEgg(SETS[s.b].egg, rar); L = { g, ...o, egg: true, spin: g.getObjectByName('spin') }; }
+  else { const m = buildAnimal(s.a); const g = new THREE.Group(); g.add(m.group, rarityRing(rar)); L = { g, m, ...o, tx: o.x, tz: o.z, wait: 1 + Math.random() * 2, ry: Math.random() * 6 }; }
+  L.g.position.set(L.x, 0, L.z); scene.add(L.g); live.set(s.uid, L);
+}
+S.slots.forEach(addLive);
+const income = () => S.slots.reduce((n, s) => n + (s.left > 0 ? 0 : D.animalIncome(s.b, animalOf(s).rarity)), 0);
+function setCarry(c) { if (P.carry) P.m.hold.remove(P.carry.mesh); P.carry = c; if (c) { c.mesh.position.set(0, 0, 0); c.mesh.rotation.set(0, 0, 0); P.m.hold.add(c.mesh); } }
+function addEgg(b, rarity) { const a = SETS[b].animals.find(q => q.rarity === rarity), s = { uid: S.uid++, b, a: a.id, left: RARITY[rarity].hatch }; S.slots.push(s); addLive(s); const L = live.get(s.uid); fx.sparkle(V(L.x, 1.4, L.z), RARITY[rarity].color); audio.play('place'); save(); }
+const penFull = () => S.slots.length >= D.penSlots(S.pen);
+function placeEgg() {
+  const c = P.carry; if (penFull()) { if (hintT <= 0) { ui.toast('Your pen is full. Sell an animal or upgrade the pen.', 'bad'); audio.play('error'); hintT = 4; } return; }
+  setCarry(null); addEgg(c.b, c.rarity); ui.toast(`${RARITY[c.rarity].name} egg is warming up`, 'good');
+}
+const setDone = i => SETS[i].animals.every(a => S.found[a.id]);
+function hatch(s) {
+  s.left = 0; addLive(s); const L = live.get(s.uid), a = animalOf(s), isNew = !S.found[a.id]; S.found[a.id] = (S.found[a.id] || 0) + 1;
+  fx.confetti(V(L.x, 2, L.z)); audio.play('crack'); audio.play('hatch', { rarity: a.rarity });
+  ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b].name, income: D.animalIncome(s.b, a.rarity), isNew });
+  if (isNew && setDone(s.b)) { ui.toast(`${SETS[s.b].name} index complete! Claim your coins`, 'gold'); audio.play('levelup'); } save();
+}
+
+// ---------- ui ----------
+const near = (o, r) => Math.hypot(P.x - o.x, P.z - o.z) < r;
+const shopCtx = () => ({ income: income(), best: S.best });
+function blocked(it) {
+  if (it.kind === 'egg') return penFull() ? 'Pen is full' : ''; if (it.id === 'luck') return S.luck ? 'Ready for tonight' : ''; if (it.id === 'shield') return S.shield ? 'Already on' : '';
+  if (it.id === 'refresh') return cycle <= D.NIGHT ? 'Night is here' : ''; if (it.id === 'hatchnow') return S.slots.some(s => s.left > 0) ? '' : 'No eggs to hatch'; return '';
+}
+function wearHat() { const h = P.m.head; const old = h.getObjectByName('hat'); if (old) h.remove(old); if (S.hat) { const m = buildHat(S.hat); m.name = 'hat'; m.position.y = 1.08; h.add(m); } }
+function buy(id) {
+  const it = D.SHOP.find(q => q.id === id); if (!it || S.hats[id]) return; const c = it.price(shopCtx()); if (S.coins < c || blocked(it)) { audio.play('error'); return; }
+  S.coins -= c; audio.play('upgrade');
+  if (id === 'xmas') addEgg(N, rollRarity()); else if (id === 'frost') addEgg(N + 1, rollRarity()); else if (id === 'mystery') addEgg(Math.floor(Math.random() * (S.best + 1)), rollRarity());
+  else if (id === 'luck') S.luck = true; else if (id === 'refresh') cycle = Math.min(cycle, 8); else if (id === 'soda' || id === 'coins2') S.boost[id] += it.secs; else if (id === 'shield') S.shield = true;
+  else if (id === 'hatchnow') S.slots.forEach(s => { if (s.left > 0) s.left = Math.min(s.left, .2); }); else if (it.kind === 'hat') { S.hats[id] = true; S.hat = id; wearHat(); }
+  ui.toast(it.kind === 'egg' ? `${it.name} is in your pen` : `${it.name} bought`, 'gold'); save();
+}
+// Small pictures of the real 3D animals for the menus.
+const shots = {}; let studio = null;
+function portrait(id) {
+  if (id in shots) return shots[id]; if (!(id in SET_OF)) return '';
+  try {
+    if (!studio) { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(176, 176); r.toneMapping = THREE.ACESFilmicToneMapping; const sc = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e0', 2.6); l.position.set(3, 5, 6); sc.add(new THREE.HemisphereLight('#ffffff', '#9a8fb0', 2.1), l); studio = { r, sc, cam: new THREE.PerspectiveCamera(28, 1, .1, 60) }; }
+    const m = buildAnimal(id), { r, sc, cam: c } = studio; for (let i = 0; i < 4; i++) m.update(.016, 1 + i * .016, false); m.group.rotation.y = .5; sc.add(m.group); const b = new THREE.Box3().setFromObject(m.group), q = b.getCenter(V(0, 0, 0)), h = Math.min(4.2, Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * .92));
+    c.position.set(q.x, q.y + h * .25, q.z + h * 2.5); c.lookAt(q); r.render(sc, c); shots[id] = r.domElement.toDataURL('image/png'); sc.remove(m.group);
+  } catch { shots[id] = ''; } return shots[id];
+}
+const ui = createUI({
+  portrait, onBuy: buy, onEquip(id) { S.hat = id && S.hats[id] ? id : null; wearHat(); save(); },
+  onClaim(id) { const i = SETS.findIndex(q => q.id === id); if (i < 0 || S.claimed[id] || !setDone(i)) return; const v = D.claimReward(i); S.claimed[id] = true; S.coins += v; audio.play('levelup'); audio.play('coin'); fx.confetti(V(P.x, 3, P.z)); ui.toast(`+${D.fmt(v)} coins for the ${SETS[i].name} index`, 'gold'); save(); },
+  onStart() { started = true; stayAwake(); audio.init(); audio.setMuted(S.muted); audio.music('home'); setTimeout(() => announceEggs(topEggs), 3500); ui.toast(S.steals ? 'Welcome back' : 'Follow the arrow into the forest and steal an egg', 'info'); },
+  onInteract() { interact(); },
+  onUpgradePen() { const c = D.penCost(S.pen); if (S.pen >= D.MAX_PEN || S.coins < c) return audio.play('error'); S.coins -= c; S.pen++; home.setPenLevel(S.pen); audio.play('upgrade'); fx.confetti(V(HOME.pen.x, 3, HOME.pen.z)); ui.toast(`${D.PEN_NAMES[S.pen]}: ${D.penSlots(S.pen)} spaces`, 'gold'); save(); },
+  onUpgradeBar() { const c = D.barCost(S.bar); if (S.bar >= D.MAX_BAR || S.coins < c) return audio.play('error'); S.coins -= c; S.bar++; home.setBarLevel(S.bar); audio.play('upgrade'); fx.confetti(V(HOME.bar.x, 4, HOME.bar.z)); ui.toast(`${D.BAR_NAMES[S.bar]}: ${D.BAR_XP[S.bar]} XP per pull-up`, 'gold'); save(); },
+  onLeaveBar() { leaveBar(); },
+  onSell(uid) { const k = S.slots.findIndex(s => s.uid === uid), s = S.slots[k]; if (!s || s.left > 0) return; const v = D.sellPrice(s.b, animalOf(s).rarity), L = live.get(uid); S.coins += v; S.slots.splice(k, 1); fx.floatText(V(L.x, 3, L.z), '+' + D.fmt(v), '#ffd23c', 1.4); scene.remove(L.g); live.delete(uid); audio.play('coin'); save(); },
+  onMute(b) { S.muted = b; audio.setMuted(b); save(); },
+  onReset() { setCarry(null); live.forEach(L => scene.remove(L.g)); live.clear(); S = { ...fresh(), muted: S.muted }; home.setPenLevel(1); home.setBarLevel(1); wearHat(); session = 0; if (P.mode === 'bar') leaveBar(); if (chaser) endChase(); goHome(); save(); ui.openPanel(null); },
+});
+function uiState() {
+  const c = P.carry, ctx = shopCtx(), mult = S.boost.coins2 > 0 ? 2 : 1;
+  const pen = S.slots.map(s => { const a = animalOf(s), H = RARITY[a.rarity].hatch, egg = s.left > 0; return { uid: s.uid, id: a.id, kind: egg ? 'egg' : 'animal', name: egg ? SETS[s.b].name + (s.b < N ? ' egg' : '') : a.name, rarity: a.rarity, biome: s.b, income: D.animalIncome(s.b, a.rarity), sell: D.sellPrice(s.b, a.rarity), hatch01: 1 - s.left / H, secondsLeft: s.left / D.hatchSpeed(S.pen) }; });
+  return { coins: S.coins, incomePerSec: ctx.income, multiplier: mult, sessionEarned: session, level: S.level, xp: S.xp, xpNeed: D.xpNeed(S.level), speed: topSpeed(), penLevel: S.pen, barLevel: S.bar, penUsed: S.slots.length, penSlots: D.penSlots(S.pen),
+    penCost: S.pen >= D.MAX_PEN ? null : D.penCost(S.pen), barCost: S.bar >= D.MAX_BAR ? null : D.barCost(S.bar), zoneName: zone < 0 ? 'Home' : BIOMES[zone].name, carrying: c ? { biomeName: BIOMES[c.b].name, rarity: c.rarity, colors: BIOMES[c.b].egg } : null,
+    pen, earners: pen.filter(p => p.kind === 'animal').sort((a, b) => b.income - a.income), found: S.found, claimed: S.claimed, muted: S.muted, shield: S.shield, cycleLeft: cycle, night: cycle < D.NIGHT,
+    shop: D.SHOP.map(it => ({ id: it.id, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
+}
+let session = 0; const topSpeed = () => D.speedFor(S.level) * (S.boost.soda > 0 ? 1.25 : 1);
+
+// ---------- actions ----------
+const HB = home.barHang;
+function interact() { if (!started) return; if (ui.panelOpen) return ui.openPanel(null); if (P.mode === 'bar') return leaveBar(); if (action) action(); }
+function steal(z, s) {
+  const bm = s.egg.mesh.getObjectByName('beam'); if (bm) s.egg.mesh.remove(bm); setCarry({ b: z.i, rarity: s.egg.rarity, mesh: s.egg.mesh, spot: s }); s.egg = null; S.steals++; audio.play('steal'); fx.sparkle(V(s.x, 1.5, s.z), RARITY[P.carry.rarity].color);
+  const b = z.boss; if (chaser && chaser !== b) chaser.state = 'return'; chaser = b; b.atk = 3.4; if (b.state === 'sleep') { b.state = 'wake'; b.time = 0; } else b.state = 'chase';
+  swing = .8; ui.toast('Run home!', 'bad'); audio.music('chase'); audio.play('roar', { pitch: 1.3 - z.i * .045 }); shake = Math.max(shake, .7); $('mirror').style.display = 'block';
+}
+function endChase() { if (chaser && chaser.state !== 'sleep') chaser.state = 'return'; chaser = null; ui.chase(null); $('mirror').style.display = 'none'; }
+function goHome() { P.x = HOME.spawn.x; P.z = HOME.spawn.z; P.vx = P.vz = 0; P.mode = 'play'; P.ry = Math.PI; yaw = 0; P.slow = 0; $('fade').style.opacity = 0; }
+function caught(b) {
+  if (S.shield) { S.shield = false; b.state = 'stun'; b.time = 0; shake = 1; audio.play('slam'); fx.ring(V(P.x, .2, P.z), '#7df0ff', 12); fx.burst(V(P.x, 2, P.z), { color: '#7df0ff', count: 40, speed: 14, size: .45 }); ui.toast('Bubble Shield saved you. Keep running!', 'gold'); save(); return; }
+  const c = P.carry; P.mode = 'down'; P.t = 0; b.state = 'attack'; b.time = 0; shake = 1.4; audio.play('caught'); ui.caught(BIOMES[b.i].bossName); fx.burst(V(P.x, 2, P.z), { color: BIOMES[b.i].egg[0], count: 40, speed: 12, size: .5 }); setCarry(null); if (c && !c.spot.egg) spawnEgg(zones[c.b], c.spot, c.rarity); }
+function enterBar() { P.mode = 'bar'; P.pull = 0; P.t = 0; P.reps = 0; armed = false; ui.openPanel(null); swing = 0; P.vx = P.vz = 0; audio.play('whoosh'); }
+function leaveBar() { if (P.mode !== 'bar') return; P.mode = 'play'; P.barCool = 1.2; P.x = HB.x; P.z = HB.z - 4.5; P.ry = Math.PI; yaw = 0; ui.workout(null); save(); }
+function rep() {
+  P.reps++; const g = D.BAR_XP[S.bar]; audio.play('rep'); if (S.level >= D.MAX_LEVEL) return; S.xp += g; fx.floatText(V(HB.x + 1.6, HB.y + 1.2, HB.z), `+${g} XP`, '#7df0ff', 1);
+  let up = false; while (S.level < D.MAX_LEVEL && S.xp >= D.xpNeed(S.level)) { S.xp -= D.xpNeed(S.level); S.level++; up = true; }
+  if (up) { audio.play('levelup'); fx.confetti(V(HB.x, HB.y, HB.z)); fx.floatText(V(HB.x, HB.y + 2.4, HB.z), `Speed level ${S.level}`, '#ffd23c', 1.7); const z = BIOMES.find((b, i) => i && b.recLevel === S.level); if (z) ui.toast(`You are fast enough for the ${z.name}`, 'gold'); }
+}
+
+// ---------- input ----------
+const keys = {}; const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (MOVE.includes(e.code) || e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyE') interact(); if (e.code === 'Space') leaveBar(); });
+addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+let drag = null; const cv = $('c');
+cv.addEventListener('pointerdown', e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} });
+cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; yaw -= (e.clientX - drag.x) * .0055; pitch = clamp(pitch + (e.clientY - drag.y) * .004, .12, 1.2); drag.x = e.clientX; drag.y = e.clientY; dragT = 1.4; swing = 0; });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (drag?.id === e.pointerId) drag = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom + e.deltaY * .01, 8, 22); }, { passive: false });
+function moveInput() {
+  let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  if (ui.touch?.active) { x = ui.touch.x; y = ui.touch.y; } const l = Math.hypot(x, y); return l < .12 ? null : { x: x / Math.max(1, l), y: y / Math.max(1, l) };
+}
+function collide(list) {
+  const R = .8; for (const c of list) {
+    if (c.r !== undefined) { const dx = P.x - c.x, dz = P.z - c.z, m = c.r + R, d = dx * dx + dz * dz; if (d < m * m) { const l = Math.sqrt(d) || .01; P.x = c.x + dx / l * m; P.z = c.z + dz / l * m; } }
+    else { const dx = P.x - c.x, dz = P.z - c.z, ox = c.hx + R - Math.abs(dx), oz = c.hz + R - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) P.x += Math.sign(dx || 1) * ox; else P.z += Math.sign(dz || 1) * oz; } }
+  }
+}
+
+// ---------- waypoint arrow ----------
+const arrow = group(cone(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), 1, 1.8, 0, 0, 0, 4)); arrow.children[0].rotation.x = Math.PI; arrow.add(torus(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), 1.5, .1, 0, -2.2, 0)); arrow.children[1].rotation.x = Math.PI / 2; scene.add(arrow);
+const guide = group(cone(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), .4, 1.1, 0, 0, 0, 4)); guide.children[0].rotation.x = Math.PI / 2; scene.add(guide);
+function target() { if (P.mode !== 'play') return null; if (P.carry) return P.z < 0 ? { x: 0, z: Math.abs(P.x) > 5 ? Math.min(4, Math.max(P.z + 8, zones[P.carry.b].n.z + 25)) : 4 } : HOME.pen; if (S.steals === 0) return zones[0].n; if (S.level === 0) return HOME.bar; if (!S.slots.length && !Object.keys(S.found).length) return zones[0].n; return null; }
+
+// ---------- boss ----------
+function bossUpdate(z, dt) {
+  const b = z.boss, B = z.B, far = Math.abs(P.z - b.z) > 190; if (!b.model) return; b.time += dt; let k = 1, moveTo = null, sp = 0;
+  if (b.state === 'wake') { k = clamp(b.time / 1.6, 0, 1); b.ry += wrap(Math.atan2(P.x - b.x, P.z - b.z) - b.ry) * dt * 3; if (b.time > 1.6) { b.state = 'chase'; b.time = 0; shake = 1; audio.play('roar', { pitch: 1.2 - z.i * .045 }); fx.ring(V(b.x, .2, b.z), B.accent, 14); } }
+  else if (b.state === 'chase') { moveTo = P; sp = B.bossSpeed * clamp(.5 + b.time * .7, .5, 1); k = 1 + z.i * .07; }
+  else if (b.state === 'stun') { b.ry += dt * 7; if (b.time > 3) { b.state = 'chase'; b.time = 1; } }
+  else if (b.state === 'attack') { k = clamp(b.time / .9, 0, 1); if (b.time > 1.5) b.state = 'return'; }
+  else if (b.state === 'return') { moveTo = { x: b.bx, z: b.bz }; sp = Math.max(26, B.bossSpeed * 1.8); }
+  if (moveTo) { const dx = moveTo.x - b.x, dz = moveTo.z - b.z, d = Math.hypot(dx, dz); b.ry += wrap(Math.atan2(dx, dz) - b.ry) * Math.min(1, dt * 9);
+    if (b.state === 'return' && d < 1) { b.state = 'sleep'; b.x = b.bx; b.z = b.bz; } else { const s = Math.min(d, sp * dt); b.x += dx / (d || 1) * s; b.z += dz / (d || 1) * s; }
+    if (b.state === 'chase') {
+      b.step -= dt; if (b.step < 0) { b.step = .27; const v = clamp(1 - d / 60, 0, 1); audio.play('stomp', { vol: v }); shake = Math.max(shake, v * .28); fx.dust(V(b.x, .3, b.z)); }
+      if (P.mode === 'play' && d < b.model.radius + .6) caught(b); else if (P.mode === 'play' && P.z > 0) { b.state = 'return'; endChase(); audio.play('safe'); audio.music('home'); ui.toast('Safe! Put the egg in your pen.', 'good'); fx.ring(V(P.x, .2, P.z), '#5fe37a', 10); }
+      b.atk -= dt; if (z.i > 0 && b.atk < 0 && P.mode === 'play' && P.z < -20) { b.atk = 3.3 - z.i * .05; const h = { x: clamp(P.x + P.vx, -42, 42), z: P.z + P.vz, t: 1, c: B.accent }; fx.telegraph(V(h.x, .1, h.z), 5, '#ff3b2f', 1); hazards.push(h); }
+    } }
+  else if (b.state === 'sleep') b.ry += wrap(b.face - b.ry) * Math.min(1, dt * 2);
+  b.model.group.visible = !far; if (far) return; b.model.group.position.set(b.x, 0, b.z); b.model.group.rotation.y = b.ry; b.model.update(dt, time, b.state === 'stun' ? 'return' : b.state, k);
+}
+const hazards = [];
+
+// ---------- loop ----------
+const dark = new THREE.Color('#141a3e'), cSun = new THREE.Color(), sunDay = new THREE.Color('#fff0d2'), sunNight = new THREE.Color('#8fa8ff'); const cBg = new THREE.Color(), cFog = new THREE.Color(), cG = new THREE.Color(), camPos = V(0, 14, 34), look = V(0, 2, 0);
+function step(dt) {
+  time += dt; tickEggs(time);
+  if (started) { for (const b in S.boost) S.boost[b] = Math.max(0, S.boost[b] - dt); cycle -= dt; const n = cycle <= 5 ? Math.max(1, Math.ceil(cycle)) : 0; if (n !== counted) { counted = n; ui.countdown(n || null); if (n) audio.play('click'); }
+    if (cycle <= 0) { cycle = D.CYCLE; counted = 0; ui.countdown(null); topEggs = refreshEggs(S.luck ? 2 : 1); S.luck = false; audio.play('levelup'); ui.toast('Good morning! Every nest has new eggs', 'good'); announceEggs(topEggs); } }
+  night += ((started && cycle < D.NIGHT ? 1 : 0) - night) * Math.min(1, dt * .9);
+  hintT -= dt; P.barCool -= dt; P.slow -= dt; dragT -= dt;
+  const inp = started && (!ui.panelOpen || chaser) ? moveInput() : null, top = topSpeed(), max = (P.z > 2 && !chaser ? Math.min(top, 17) : top) * (P.slow > 0 ? .5 : 1);
+  let pm = 'idle';
+  if (P.mode === 'play') {
+    let wx = 0, wz = 0; if (inp) { const s = Math.sin(yaw), c = Math.cos(yaw); wx = inp.x * c - inp.y * s; wz = -inp.x * s - inp.y * c; }
+    const f = 1 - Math.exp(-dt * (inp ? 9 : 12)); P.vx += (wx * max - P.vx) * f; P.vz += (wz * max - P.vz) * f;
+    const n = Math.ceil(Math.hypot(P.vx, P.vz) * dt / .7) || 1; for (let i = 0; i < n; i++) { P.x += P.vx * dt / n; P.z += P.vz * dt / n; if (P.z > -4) collide(solids()); for (const z of zones) if (Math.abs(P.z - D.biomeZ(z.i) + 45) < 52) collide(z.cols); }
+    P.x = clamp(P.x, -D.PLAY_HALF_W + 1, D.PLAY_HALF_W - 1); P.z = clamp(P.z, D.biomeZ(N) + 4, HOME.maxZ - 4); P.spd = Math.hypot(P.vx, P.vz);
+    if (inp) { P.ry += wrap(Math.atan2(P.vx, P.vz) - P.ry) * Math.min(1, dt * 14); const df = wrap(Math.atan2(wx, wz) - (yaw + Math.PI)); if (dragT < 0 && swing <= 0 && Math.abs(df) < 2.1) yaw += df * dt * 1.25; }
+    if (swing > 0) { swing -= dt; yaw += wrap(Math.PI + Math.atan2(-P.x, 26) - yaw) * Math.min(1, dt * 6); }
+    pm = P.spd > .6 ? 'run' : 'idle'; if (P.barCool < 0 && started && !P.carry && Math.hypot(P.x - HB.x, P.z - HB.z) < 2.2) enterBar();
+  } else if (P.mode === 'bar') { pm = 'hang'; const R = D.repTime(S.bar), a = P.t % R; P.t += dt; if (Math.floor(P.t / R) > Math.floor((P.t - dt) / R)) rep(); P.pull = (1 - Math.cos(a / R * Math.PI * 2)) / 2; P.x = HB.x; P.z = HB.z; P.ry = 0; P.spd = 0; if (!inp) armed = true; else if (armed && P.t > .5) leaveBar(); }
+  else if (P.mode === 'down') { pm = 'down'; P.t += dt; P.spd = 0; $('fade').style.opacity = P.t > 1.1 ? 1 : 0; if (P.t > 1.6) { goHome(); endChase(); camPos.set(0, 10, 34); audio.music('home'); $('fade').style.opacity = 0; ui.toast('The egg got away. Pull-ups make you faster!', 'info'); } }
+  const g = P.m.group; g.position.set(P.x, P.mode === 'bar' ? HB.y - 2 - (1.18 - P.pull * .84) : 0, P.z); g.rotation.y = P.ry; P.m.update(dt, time, { mode: pm, speed: P.spd, carrying: !!P.carry, pull: P.pull });
+  if (P.mode === 'play' && P.m.step) { audio.play('step', { zone: zone < 0 ? -1 : BIOMES[zone].tune }); if (P.spd > 16) fx.dust(V(P.x, .2, P.z)); }
+
+  // zone
+  const nz = P.z > 0 ? -1 : clamp(Math.floor(-P.z / D.ZONE_L), 0, N - 1);
+  if (nz !== zone) { const first = zone === -2; zone = nz; if (started && !first) { if (nz >= 0) { S.best = Math.max(S.best, nz); const B = BIOMES[nz], E = zones[nz].spots.map(s => s.egg?.rarity).filter(Boolean), hot = ['omega', 'secret'].find(q => E.includes(q)); if (!chaser) { ui.zoneBanner(B.name, !E.length ? 'All eggs taken. New ones come after the night' : S.level < B.recLevel ? `${B.bossName}: needs speed level ${B.recLevel}` : hot ? `There is ${hot === 'omega' ? 'an Omega' : 'a Secret'} egg here!` : `${B.bossName} is asleep`, B.accent); audio.music('explore', B.tune); } } else if (!chaser) audio.music('home'); } }
+  // eggs + bosses
+  action = null; let pr = null, best = 3.2;
+  for (const z of zones) { z.g.visible = P.z < D.biomeZ(z.i) + 150 && P.z > D.biomeZ(z.i + 1) - 150; if (z.g.visible && !z.sc) buildZone(z); if (z.g.visible && z.sc.update) z.sc.update(time, dt); bossUpdate(z, dt);
+    z.spots.forEach((s, k) => { if (!s.egg) return; if (s.egg.spin) s.egg.spin.rotation.y = time * 1.6; s.egg.mesh.visible = z.g.visible; s.egg.mesh.rotation.z = Math.sin(time * 2.2 + k * 2) * .06; const d = Math.hypot(P.x - s.x, P.z - s.z); if (P.mode === 'play' && !P.carry && d < best) { best = d; pr = `Steal the ${RARITY[s.egg.rarity].name.toLowerCase()} egg`; action = () => steal(z, s); } }); }
+  for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; if ((h.t -= dt) > 0) continue; hazards.splice(i, 1); audio.play('slam'); fx.ring(V(h.x, .2, h.z), h.c, 7); fx.burst(V(h.x, .5, h.z), { color: h.c, count: 24, speed: 10, size: .5 }); if (P.mode === 'play' && Math.hypot(P.x - h.x, P.z - h.z) < 5) { P.slow = .9; shake = .8; fx.floatText(V(P.x, 4.5, P.z), 'Slowed!', '#ff5a4a', 1.4); } }
+  // pen
+  const b = penB(); if (P.carry && P.mode === 'play' && P.x > b.x0 && P.x < b.x1 - .5 && P.z > b.z0 && P.z < b.z1) placeEgg();
+  if (P.mode === 'play' && !pr) { if (near(HOME.penBoard, 4)) { pr = 'Upgrade your pen'; action = () => ui.openPanel('pen'); } else if (near(HOME.barBoard, 4)) { pr = 'Upgrade the pull-up bar'; action = () => ui.openPanel('bar'); } else if (near(shop.trigger, 3.6)) { pr = 'Open the shop'; action = () => ui.openPanel('shop'); } }
+  if (ui.panelOpen === 'pen' && !near(HOME.penBoard, 9) || ui.panelOpen === 'bar' && !near(HOME.barBoard, 9)) ui.openPanel(null);
+  if (ui.panelOpen) pr = null; if (pr !== prompt) ui.prompt(prompt = pr);
+  for (const s of [...S.slots]) { const L = live.get(s.uid); if (s.left > 0) { s.left -= dt * D.hatchSpeed(S.pen); if (L.spin) L.spin.rotation.y = time * 1.6; L.g.rotation.z = Math.sin(time * (s.left < 2 ? 34 : 6)) * (s.left < 2 ? .16 : .05); if (s.left <= 0) hatch(s); }
+    else { L.wait -= dt; let mv = false; if (L.wait < 0) { const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz); if (d < .3) { L.wait = 1 + Math.random() * 3; L.tx = b.x0 + 2 + Math.random() * (b.x1 - b.x0 - 4); L.tz = b.z0 + 6.5 + Math.random() * (b.z1 - b.z0 - 10); } else { mv = true; const v = Math.min(d, 2.6 * dt); L.x += dx / d * v; L.z += dz / d * v; L.ry += wrap(Math.atan2(dx, dz) - L.ry) * Math.min(1, dt * 6); } } L.g.position.set(L.x, 0, L.z); L.g.rotation.y = L.ry; L.g.visible = P.z > -110; if (L.g.visible) L.m.update(dt, time, mv); } }
+  if ((incT += dt) > 1) { incT -= 1; const inc = income() * (S.boost.coins2 > 0 ? 2 : 1); if (inc && started) { S.coins += inc; session += inc; if (P.z > -10) { const own = S.slots.filter(s => s.left <= 0), s = own[Math.floor(Math.random() * own.length)], L = live.get(s.uid); fx.floatText(V(L.x, 3.4, L.z), '+' + D.fmt(D.animalIncome(s.b, animalOf(s).rarity) * (S.boost.coins2 > 0 ? 2 : 1)), '#ffd23c', .9); } } }
+  if ((saveT += dt) > 5) { saveT = 0; if (started) save(); }
+  // arrow
+  const tg = started ? target() : null; arrow.visible = guide.visible = !!tg; if (tg) { arrow.position.set(tg.x, 6.5 + Math.sin(time * 4) * .5, tg.z); arrow.rotation.y = time * 2; const a = Math.atan2(tg.x - P.x, tg.z - P.z); guide.position.set(P.x + Math.sin(a) * 2.6, .5, P.z + Math.cos(a) * 2.6); guide.rotation.y = a; guide.visible = Math.hypot(tg.x - P.x, tg.z - P.z) > 8; }
+  home.group.visible = P.z > -210; shop.group.visible = home.group.visible; if (home.group.visible) shop.update(time, dt); if (home.group.visible) home.update(time, dt, { workout: P.mode === 'bar', pull: P.pull });
+  audio.update(dt);
+
+  // camera + light
+  const cd = chaser ? Math.hypot(P.x - chaser.x, P.z - chaser.z) : 99; let dist = zoom, pt = pitch; if (chaser && chaser.state === 'chase') { dist = clamp(cd - chaser.model.radius - 1.5, 7, zoom); pt = Math.max(pitch, .36); }
+  if (!started) { const a = time * .1; camPos.lerp(V(Math.sin(a) * 26, 15, 22 + Math.cos(a) * 26), Math.min(1, dt * 2)); look.lerp(V(0, 3, 14), .1); }
+  else if (P.mode === 'bar') { camPos.lerp(V(HB.x - 5.5, 5.4, HB.z + 10.5), Math.min(1, dt * 4)); look.lerp(V(HB.x, 3.6, HB.z), Math.min(1, dt * 6)); }
+  else { const h = Math.cos(pt) * dist, q = Math.min(1, dt * 11); camPos.lerp(V(clamp(P.x + Math.sin(yaw) * h, -43, 43), 2.4 + Math.sin(pt) * dist, Math.min(P.z + Math.cos(yaw) * h, 66)), q); look.lerp(V(P.x, 2.7, P.z), Math.min(1, dt * 16)); }
+  shake = Math.max(0, shake - dt * 1.8); cam.position.copy(camPos).add(V((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0)); cam.lookAt(look);
+  const fov = (cam.aspect < 1 ? 70 : 58) + clamp((P.spd - 14) * .45, 0, 16); if (Math.abs(fov - cam.fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+  fx.speedLines(clamp((P.spd - 20) / 32, 0, 1)); fx.update(dt, cam);
+  const Z = zone < 0 ? { sky: '#a9dcf0', fog: '#cdebe0', ground: '#7cc25a' } : BIOMES[zone], lf = Math.min(1, dt * 2); scene.background.lerp(cBg.set(Z.sky).lerp(dark, night * .92), lf * 2); scene.fog.color.lerp(cFog.set(Z.fog).lerp(dark, night * .85), lf * 2); sun.intensity = 2.5 - night * 1.7; sun.color.copy(cSun.copy(sunDay).lerp(sunNight, night)); hemi.intensity = 1.55 - night * .75; stars.material.opacity = Math.max(night, BIOMES[zone]?.id === 'space' ? .8 : 0); stars.visible = stars.material.opacity > .02; stars.position.copy(cam.position); hemi.groundColor.lerp(cG.set(Z.ground), lf);
+  sun.target.position.set(P.x, 0, P.z - 6); sun.position.set(P.x + 34, 66, P.z + 30);
+  if ((uiT += dt) > .1) { uiT = 0; ui.update(uiState()); if (P.mode === 'bar') ui.workout({ level: S.level, xp: S.xp, need: D.xpNeed(S.level), speed: D.speedFor(S.level), reps: P.reps, xpPerRep: D.BAR_XP[S.bar], barName: D.BAR_NAMES[S.bar] }); if (chaser && P.mode === 'play') ui.chase({ boss: BIOMES[chaser.i].bossName, dist: cd, danger: clamp(1 - (cd - 5) / 45, 0, 1), toHome: Math.max(0, -P.z) }); }
+}
+function render() {
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  // A boss right on top of the camera would fill the screen, so only the rear-view mirror shows it then.
+  const nb = chaser || zones[zone]?.boss, cb = nb?.model?.group, vis = cb?.visible; if (cb && Math.hypot(cam.position.x - nb.x, cam.position.z - nb.z) < nb.model.radius + (nb === chaser && nb.state !== 'wake' ? 7 : 2.5)) cb.visible = false;   // never look out from inside a boss
+  renderer.render(scene, cam); if (cb) cb.visible = vis;
+  if (chaser && $('mirror').style.display === 'block') { const a = Math.atan2(chaser.x - P.x, chaser.z - P.z); mirror.position.set(P.x - Math.sin(a) * 7, 4.6, P.z - Math.cos(a) * 7); mirror.lookAt(P.x + Math.sin(a) * 10, 4.8, P.z + Math.cos(a) * 10); const r = $('mirror').getBoundingClientRect(), x = r.left + 5, y = innerHeight - r.bottom + 5, w = r.width - 10, h = r.height - 10; renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h); if (Math.abs(mirror.aspect - w / h) > .01) { mirror.aspect = w / h; mirror.updateProjectionMatrix(); } renderer.shadowMap.autoUpdate = false; renderer.render(scene, mirror); renderer.shadowMap.autoUpdate = true; }
+}
+let last = performance.now(), slowT = 0;
+function frame(now) { const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05); if (raw < .2) { slowT = clamp(slowT + (raw > 1 / 42 ? raw : -raw), 0, 3); if (slowT > 2 && ratio > .8) { ratio *= .82; slowT = 0; resize(); } } step(dt); render(); }
+// Dev/test handle
+window.__game = { get S() { return S; }, D, buy, portrait, uiState, buildZone, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get night() { return night; }, P, zones, step, render, ui, renderer, keys, interact, target, get chaser() { return chaser; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, stop() { renderer.setAnimationLoop(null); } };
+const boot = d => { if (d?.save && !S.steals && d.save.steals) { load(d.save); S.slots.forEach(addLive); home.setPenLevel(S.pen); home.setBarLevel(S.bar); } wearHat(); ui.update(uiState()); renderer.setAnimationLoop(frame); setInterval(buildAhead, 250); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ save: plain() })); hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

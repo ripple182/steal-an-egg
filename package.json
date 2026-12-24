@@ -1,0 +1,1 @@
+{ "name": "steal-an-egg", "private": true, "type": "module", "scripts": { "start": "node serve.mjs" } }

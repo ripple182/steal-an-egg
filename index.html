@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steal an Egg</title>
+<meta name="claude:search" content="A 3D browser game made with three.js. Run from a safe home base into 17 biomes, grab an egg beside a sleeping giant boss, and race home before it catches you. Eggs hatch into animals of six rarities, from common to Omega, that earn coins. Complete each biome index for a reward, visit the shop, and train on the pull-up bar to get faster. New eggs appear every four minutes. Similar to Roblox steal and pet collecting games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17' rx='11' ry='14' fill='%238fce6a' stroke='%231d1a2b' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#1d1a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+<style>#mirror{position:fixed;right:18px;bottom:18px;width:300px;height:170px;border:5px solid #1d1a2b;border-radius:18px;box-shadow:0 6px 0 #1d1a2b,inset 0 0 0 3px #ff4f3c;pointer-events:none;display:none;z-index:2}#mirror b{position:absolute;left:50%;top:-16px;transform:translateX(-50%);background:#ff4f3c;color:#fff;border:3px solid #1d1a2b;border-radius:99px;padding:0 12px;font:15px "Lilita One",sans-serif;white-space:nowrap}@media(pointer:coarse),(max-width:760px){#mirror{right:10px;bottom:auto;top:240px;width:150px;height:110px;border-width:4px}#mirror b{font-size:12px}}@media(max-height:520px){#mirror{right:14px;bottom:auto;top:96px;width:150px;height:110px;border-width:4px}}@media(pointer:coarse) and (min-width:761px) and (min-height:521px){#mirror{right:16px;bottom:auto;top:104px;width:280px;height:160px;border-width:5px}#mirror b{font-size:15px}}#fade{position:fixed;inset:0;background:#140d18;opacity:0;pointer-events:none;transition:opacity .35s;z-index:1}#c{touch-action:none}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fade"></div>
+<div id="mirror"><b>Behind you</b></div>
+<div id="ui"></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
