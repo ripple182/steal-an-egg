@@ -268,3 +268,5 @@ kbd { display: inline-block; min-width: 30px; padding: 5px 9px 6px; text-align: 
   #ui *, #ui *::before, #ui *::after { animation: none !important; transition: none !important; }
   .flash, .sp { display: none !important; }
 }
+/* the update button is never covered by egg news */
+.hud:has(.upd:not([hidden])) ~ .announce { translate: -50% 62px; }
