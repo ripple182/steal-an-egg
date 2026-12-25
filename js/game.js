@@ -24,25 +24,33 @@ import candy from './biomes/candy.js';
 import school from './biomes/school.js';
 import deepsea from './biomes/deepsea.js';
 import { EXTRAS } from './extras.js';
+import garden from './biomes/garden.js';
+import swamp from './biomes/swamp.js';
+import garage from './biomes/garage.js';
+import arcade from './biomes/arcade.js';
+import waste from './biomes/waste.js';
 import { FROSTS } from './frost.js';
+import { MEMES } from './memes.js';
 import { buildShop, buildHat } from './shop.js';
-const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea }, { BIOMES, SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
+const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea, garden, swamp, garage, arcade, waste }, { BIOMES, ALL: SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
 // The omega of every biome is that biome's boss, shrunk to pet size.
 function bossPet(i) {
   const b = PACKS[i].buildBoss(), g = new THREE.Group(), gems = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.OctahedronGeometry(.17), omegaMat)); b.group.scale.setScalar(3.3 / b.height); g.add(b.group, ...gems);
   let c = Math.random() * 9; for (let k = 0; k < 60; k++) b.update(1 / 30, c += 1 / 30, 'return', 1);   // get up from the sleeping pose
   return { group: g, update(dt, t, moving) { const d = dt * (moving ? 1 : .3); b.update(d, c += d, 'return', 1); gems.forEach((m, k) => { const a = t * 1.3 + k * Math.PI / 2; m.position.set(Math.cos(a) * 1.75, 1.7 + Math.sin(t * 2 + k * 2) * .6, Math.sin(a) * 1.75); m.rotation.y = t * 2; }); } };
 }
-const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || PACKS[i].animals[id])(); };
+const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || MEMES[id] || PACKS[i].animals[id])(); };
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KEY = 'steal-an-egg-v1', isTouch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- save ----------
-const fresh = () => ({ coins: 0, level: 0, xp: 0, pen: 1, bar: 1, slots: [], found: {}, muted: false, uid: 1, steals: 0, best: 0, claimed: {}, hats: {}, hat: null, boost: { soda: 0, coins2: 0 }, luck: false, shield: false });
+const fresh = () => ({ coins: 0, level: 0, xp: 0, pen: 1, bar: 1, slots: [], found: {}, muted: false, uid: 1, steals: 0, best: 0, claimed: {}, hats: {}, hat: null, boost: { soda: 0, coins2: 0 }, luck: false, shield: false, stock: {}, v: 2 });
+// World order before version 2 of the save, when 'best' was an index into this list.
+const V1 = ['forest', 'farm', 'jungle', 'harvest', 'desert', 'mountains', 'snow', 'christmas', 'kitchen', 'mystic', 'reef', 'volcano', 'skylands', 'space', 'candy', 'school', 'deepsea'];
 let S = fresh();
 // Slots are matched by animal id, so saves from before biomes were added or reordered still load.
 function load(o) {
-  if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return; const f = fresh(); S = { ...f, ...o, boost: { ...f.boost, ...o.boost } };
+  if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return; const f = fresh(); S = { ...f, ...o, boost: { ...f.boost, ...o.boost }, stock: { ...o.stock } }; if (!o.v) S.best = Math.max(0, BIOMES.findIndex(b => b.id === V1[S.best]));
   S.slots = S.slots.filter(s => s.a in SET_OF).map(s => ({ uid: s.uid, a: s.a, b: SET_OF[s.a], left: s.left }));
   for (const id in S.found) if (SET_OF[id] < N) S.best = Math.max(S.best, SET_OF[id]);
 }
@@ -131,21 +139,24 @@ function hatch(s) {
   s.left = 0; addLive(s); const L = live.get(s.uid), a = animalOf(s), isNew = !S.found[a.id]; S.found[a.id] = (S.found[a.id] || 0) + 1;
   fx.confetti(V(L.x, 2, L.z)); audio.play('crack'); audio.play('hatch', { rarity: a.rarity });
   ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b].name, income: D.animalIncome(s.b, a.rarity), isNew });
-  if (isNew && setDone(s.b)) { ui.toast(`${SETS[s.b].name} index complete! Claim your coins`, 'gold'); audio.play('levelup'); } save();
+  if (isNew && !SETS[s.b].hidden && setDone(s.b)) { ui.toast(`${SETS[s.b].name} index complete! Claim your coins`, 'gold'); audio.play('levelup'); } save();
 }
 
 // ---------- ui ----------
 const near = (o, r) => Math.hypot(P.x - o.x, P.z - o.z) < r;
 const shopCtx = () => ({ income: income(), best: S.best });
+const stockLeft = it => it.stock ? Math.max(0, it.stock - (S.stock[it.id] || 0)) : null, gone = it => !!it.until && Date.now() >= it.until;
 function blocked(it) {
+  if (gone(it)) return 'Gone'; if (stockLeft(it) === 0) return 'Sold out';
   if (it.kind === 'egg') return penFull() ? 'Pen is full' : ''; if (it.id === 'luck') return S.luck ? 'Ready for tonight' : ''; if (it.id === 'shield') return S.shield ? 'Already on' : '';
   if (it.id === 'refresh') return cycle <= D.NIGHT ? 'Night is here' : ''; if (it.id === 'hatchnow') return S.slots.some(s => s.left > 0) ? '' : 'No eggs to hatch'; return '';
 }
 function wearHat() { const h = P.m.head; const old = h.getObjectByName('hat'); if (old) h.remove(old); if (S.hat) { const m = buildHat(S.hat); m.name = 'hat'; m.position.y = 1.08; h.add(m); } }
 function buy(id) {
   const it = D.SHOP.find(q => q.id === id); if (!it || S.hats[id]) return; const c = it.price(shopCtx()); if (S.coins < c || blocked(it)) { audio.play('error'); return; }
-  S.coins -= c; audio.play('upgrade');
-  if (id === 'xmas') addEgg(N, rollRarity()); else if (id === 'frost') addEgg(N + 1, rollRarity()); else if (id === 'mystery') addEgg(Math.floor(Math.random() * (S.best + 1)), rollRarity());
+  S.coins -= c; audio.play('upgrade'); if (it.stock) S.stock[id] = (S.stock[id] || 0) + 1;
+  const set = { xmas: 'xmasshop', frost: 'frostshop', meme: 'memeshop' }[id];
+  if (set) addEgg(SETS.findIndex(q => q.id === set), rollRarity()); else if (id === 'bigrock') { addEgg(SET_OF.bigrock, 'omega'); S.slots[S.slots.length - 1].left = .4; } else if (id === 'mystery') addEgg(Math.floor(Math.random() * (S.best + 1)), rollRarity());
   else if (id === 'luck') S.luck = true; else if (id === 'refresh') cycle = Math.min(cycle, 8); else if (id === 'soda' || id === 'coins2') S.boost[id] += it.secs; else if (id === 'shield') S.shield = true;
   else if (id === 'hatchnow') S.slots.forEach(s => { if (s.left > 0) s.left = Math.min(s.left, .2); }); else if (it.kind === 'hat') { S.hats[id] = true; S.hat = id; wearHat(); }
   ui.toast(it.kind === 'egg' ? `${it.name} is in your pen` : `${it.name} bought`, 'gold'); save();
@@ -162,7 +173,7 @@ function portrait(id) {
 }
 const ui = createUI({
   portrait, onBuy: buy, onEquip(id) { S.hat = id && S.hats[id] ? id : null; wearHat(); save(); },
-  onClaim(id) { const i = SETS.findIndex(q => q.id === id); if (i < 0 || S.claimed[id] || !setDone(i)) return; const v = D.claimReward(i); S.claimed[id] = true; S.coins += v; audio.play('levelup'); audio.play('coin'); fx.confetti(V(P.x, 3, P.z)); ui.toast(`+${D.fmt(v)} coins for the ${SETS[i].name} index`, 'gold'); save(); },
+  onClaim(id) { const i = SETS.findIndex(q => q.id === id); if (i < 0 || SETS[i].hidden || S.claimed[id] || !setDone(i)) return; const v = D.claimReward(i); S.claimed[id] = true; S.coins += v; audio.play('levelup'); audio.play('coin'); fx.confetti(V(P.x, 3, P.z)); ui.toast(`+${D.fmt(v)} coins for the ${SETS[i].name} index`, 'gold'); save(); },
   onStart() { started = true; stayAwake(); audio.init(); audio.setMuted(S.muted); audio.music('home'); setTimeout(() => announceEggs(topEggs), 3500); ui.toast(S.steals ? 'Welcome back' : 'Follow the arrow into the forest and steal an egg', 'info'); },
   onInteract() { interact(); },
   onUpgradePen() { const c = D.penCost(S.pen); if (S.pen >= D.MAX_PEN || S.coins < c) return audio.play('error'); S.coins -= c; S.pen++; home.setPenLevel(S.pen); audio.play('upgrade'); fx.confetti(V(HOME.pen.x, 3, HOME.pen.z)); ui.toast(`${D.PEN_NAMES[S.pen]}: ${D.penSlots(S.pen)} spaces`, 'gold'); save(); },
@@ -178,7 +189,7 @@ function uiState() {
   return { coins: S.coins, incomePerSec: ctx.income, multiplier: mult, sessionEarned: session, level: S.level, xp: S.xp, xpNeed: D.xpNeed(S.level), speed: topSpeed(), penLevel: S.pen, barLevel: S.bar, penUsed: S.slots.length, penSlots: D.penSlots(S.pen),
     penCost: S.pen >= D.MAX_PEN ? null : D.penCost(S.pen), barCost: S.bar >= D.MAX_BAR ? null : D.barCost(S.bar), zoneName: zone < 0 ? 'Home' : BIOMES[zone].name, carrying: c ? { biomeName: BIOMES[c.b].name, rarity: c.rarity, colors: BIOMES[c.b].egg } : null,
     pen, earners: pen.filter(p => p.kind === 'animal').sort((a, b) => b.income - a.income), found: S.found, claimed: S.claimed, muted: S.muted, shield: S.shield, cycleLeft: cycle, night: cycle < D.NIGHT,
-    shop: D.SHOP.map(it => ({ id: it.id, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
+    shop: D.SHOP.filter(it => !gone(it)).map(it => ({ id: it.id, stock: it.stock, left: stockLeft(it), until: it.until ? (it.until - Date.now()) / 1000 : 0, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
 }
 let session = 0; const topSpeed = () => D.speedFor(S.level) * (S.boost.soda > 0 ? 1.25 : 1);
 

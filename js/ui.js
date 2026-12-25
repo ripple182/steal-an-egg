@@ -1,5 +1,5 @@
 // DOM overlay UI. No three.js here. See createUI(h) at the bottom for the public surface.
-import { SETS, BIOMES, XMAS, FROST, RARITY, RARITIES, SET_OF, animalIncome, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
+import { SETS, ALL, BIOMES, XMAS, FROST, MEME, LIMITED, RARITY, RARITIES, SET_OF, animalIncome, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
 
 const INK = '#1f1a3d';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +28,7 @@ Object.assign(ICON, {
 });
 // Shop art, by item id.
 const ITEM = {
-  xmas: egg(XMAS.egg), frost: egg(FROST.egg),
+  xmas: egg(XMAS.egg), frost: egg(FROST.egg), meme: egg(MEME.egg),
   mystery: svg(`<path d="M16 2.500C10 2.500 5 12 5 19a11 11 0 0 0 22 0C27 12 22 2.500 16 2.500z" fill="#8f5cff" ${L}/><path d="M12 14c0-6 8.500-5.500 8.500-.5 0 3.500-4.300 3.300-4.300 6.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/><circle cx="16.200" cy="24.500" r="2" fill="#fff"/>`),
   luck: svg(`<path d="M16 17c1 5 3 8 6 11" fill="none" stroke="#1f7a35" stroke-width="3.500" stroke-linecap="round"/><g fill="#45d15a" ${L}><circle cx="11" cy="9" r="5.500"/><circle cx="21" cy="9" r="5.500"/><circle cx="11" cy="18.500" r="5.500"/><circle cx="21" cy="18.500" r="5.500"/></g><circle cx="16" cy="13.800" r="4.500" fill="#45d15a"/><path d="m12 10 8 8M20 10l-8 8" stroke="#b8f5a8" stroke-width="1.800" stroke-linecap="round"/>`),
   refresh: svg(`<path d="M16 3a3 3 0 0 1 3 3c5 1.500 6.500 5.500 6.500 10 0 4 1.500 6 3 7.500h-25C5 22 6.500 20 6.500 16 6.500 11.500 8 7.500 13 6a3 3 0 0 1 3-3z" fill="#5b6cff" ${L}/><path d="M12.500 25a3.500 3.500 0 0 0 7 0z" fill="#ffd02e" ${L}/><path d="M18 11a5.500 5.500 0 1 0 3 7 4.800 4.800 0 0 1-3-7z" fill="#ffe27a"/>`),
@@ -41,8 +41,8 @@ const ITEM = {
   'hat-crown': svg(`<path d="M4 9l6.500 6L16 5l5.500 10L28 9l-2.500 17h-19z" fill="#ffd02e" ${L}/><circle cx="16" cy="20.500" r="2.500" fill="#ff4545"/><circle cx="9.500" cy="21" r="1.800" fill="#36b3ff"/><circle cx="22.500" cy="21" r="1.800" fill="#36b3ff"/>`),
   'hat-halo': svg(`<ellipse cx="16" cy="13" rx="11" ry="5.500" fill="none" stroke="${INK}" stroke-width="8"/><ellipse cx="16" cy="13" rx="11" ry="5.500" fill="none" stroke="#ffe94a" stroke-width="3.500"/><path d="m8 24 1 2.500L11.500 27 9 28l-1 2-1-2-2.500-1L7 26.500zM24 22l1 2.500 2.500.5-2.500 1-1 2-1-2-2.500-1 2.500-.5z" fill="#2ff5d0" stroke="${INK}" stroke-width="1.200"/>`),
 };
-const BY_NAME = {}; SETS.forEach(b => b.animals.forEach(a => { BY_NAME[a.name] = a.id; }));
-const biomeOf = v => SETS[v] || SETS.find(b => b.id === v || b.name === v) || SETS[0];
+const BY_NAME = {}; ALL.forEach(b => b.animals.forEach(a => { BY_NAME[a.name] = a.id; }));
+const biomeOf = v => ALL[v] || ALL.find(b => b.id === v || b.name === v) || ALL[0];
 const tierOf = k => Math.max(0, RARITIES.indexOf(k));
 const clock = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 // Full digits, so a running total visibly ticks; very large totals keep extra decimals instead.
@@ -284,18 +284,22 @@ export function createUI(h = {}) {
 
   // ---------- shop ----------
   const wares = new Map();
-  const EGG_SET = { xmas: XMAS, frost: FROST };
+  const EGG_SET = { xmas: XMAS, frost: FROST, meme: MEME };
+  const leaves = s => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : clock(s);
   function ware(it) {
-    const set = EGG_SET[it.id], big = !!set, box = { egg: r.wEgg, hat: r.wHat }[it.kind] || r.wBoost;
-    const odds = big ? `<div class="odds">${set.animals.map(a => `<div data-rar="${a.rarity}" style="--rc:${RARITY[a.rarity].color}"><div class="pic"></div><span class="rib">${RARITY[a.rarity].name}</span><b>${RARITY[a.rarity].weight}%</b></div>`).join('')}</div>` : '';
-    const n = el(`<div class="ware${big ? ' big' : ''} ${it.id}"><i class="art">${ITEM[it.id] || ICON.bag}</i><div class="wTxt"><b>${esc(it.name)}</b><p>${esc(it.desc)}</p></div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
-    const q = s => n.querySelector(s), o = { n, it, btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small'), live: q('.live'), odds: [...n.querySelectorAll('.odds .pic')] };
+    const set = EGG_SET[it.id], hero = it.id === 'bigrock', big = !!set || hero, box = { egg: r.wEgg, hat: r.wHat }[it.kind] || r.wBoost;
+    const odds = set ? `<div class="odds">${set.animals.map(a => `<div data-rar="${a.rarity}" style="--rc:${RARITY[a.rarity].color}"><div class="pic"></div><span class="rib">${RARITY[a.rarity].name}</span><b>${RARITY[a.rarity].weight}%</b></div>`).join('')}</div>` : '';
+    const n = el(`<div class="ware${big ? ' big' : ''} ${it.id}"><i class="art${hero ? ' pic' : ''}">${ITEM[it.id] || ICON.bag}</i><div class="wTxt"><b>${esc(it.name)}</b><p>${esc(it.desc)}</p>${it.stock ? '<div class="stock"><span class="sN"></span><span class="sT" hidden></span></div>' : ''}</div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
+    const q = s => n.querySelector(s), o = { n, it, btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small'), live: q('.live'), sN: q('.sN'), sT: q('.sT'), hero: hero ? q('.art') : null, odds: [...n.querySelectorAll('.odds .pic')] };
     ch(o.why, 'hid', true); ch(o.live, 'hid', true); o.btn._item = o; box.append(n); wares.set(it.id, o); return o;
   }
   function wareClick(o) { const it = o.it; if (it.kind === 'hat' && it.owned) call('onEquip', it.equipped ? null : it.id); else { call('onBuy', it.id); pop(o.n, [{ transform: 'scale(1.04)' }, { transform: 'none' }], 180); } }
   function paintShop() {
+    if (S?.shop) for (const [id, o] of wares) if (!S.shop.some(it => it.id === id)) { o.n.remove(); wares.delete(id); }
     for (const it of S?.shop || []) {
       const o = wares.get(it.id) || ware(it); o.it = it;
+      if (o.sN) { txt(o.sN, `Stock ${it.left}/${it.stock}`); cls(o.sN, 'out', !it.left); show(o.sT, it.until > 0); if (it.until > 0) txt(o.sT, `Leaves in ${leaves(it.until)}`); }
+      if (o.hero) pic(o.hero, 'bigrock', LIMITED.egg);
       const mine = it.kind === 'hat' && it.owned, short = mine ? 0 : it.price - S.coins, on = it.active || 0;
       dis(o.btn, !mine && (!!it.blocked || short > 0)); show(o.coin, !mine); txt(o.lab, mine ? (it.equipped ? 'Take off' : 'Wear') : fmt(it.price)); cls(o.btn, 'blue', mine); cls(o.btn, 'green', !mine);
       const say = mine ? `${it.equipped ? 'Take off' : 'Wear'} ${it.name}` : `Buy ${it.name} for ${fmt(it.price)} coins`; if (ch(o.btn, 'al', say)) o.btn.setAttribute('aria-label', say);
@@ -399,7 +403,7 @@ export function createUI(h = {}) {
     const R = rare(r.hatch, a.rarity), t = tierOf(a.rarity), ms = [2600, 2800, 3100, 3600, 4200, 5200][t], id = a.id || BY_NAME[a.name], n = [0, 0, 10, 16, 20, 32][t];
     r.hatch.style.setProperty('--dur', ms + 'ms'); r.hatch.className = `hatch t${t}`;
     const sparks = Array.from({ length: n }, (_, i) => `<i class="sp" style="--a:${Math.round(i / n * 360 + (i % 3) * 5)}deg;--far:${210 + (i * 67) % 130}px;--w:${(i % 5) * 0.06}s;--h:${Math.round(i / n * 360)}"></i>`).join('');
-    r.hatch.innerHTML = `${t > 2 ? '<div class="flash"></div>' : ''}<div class="rays"></div>${t > 3 ? '<div class="rays two"></div>' : ''}${sparks}<div class="hCard">${a.isNew ? '<u>New!</u>' : ''}<div class="pic">${face(grab(id), SETS[SET_OF[id]]?.egg || biomeOf(a.biomeName).egg)}</div><span class="rib">${esc(R.name)}</span><b>${esc(a.name)}</b><small>${esc(a.biomeName)}</small><div class="hInc"><i class="ic">${ICON.coin}</i>+${esc(fmt(a.income || 0))}/s</div></div>`;
+    r.hatch.innerHTML = `${t > 2 ? '<div class="flash"></div>' : ''}<div class="rays"></div>${t > 3 ? '<div class="rays two"></div>' : ''}${sparks}<div class="hCard">${a.isNew ? '<u>New!</u>' : ''}<div class="pic">${face(grab(id), ALL[SET_OF[id]]?.egg || biomeOf(a.biomeName).egg)}</div><span class="rib">${esc(R.name)}</span><b>${esc(a.name)}</b><small>${esc(a.biomeName)}</small><div class="hInc"><i class="ic">${ICON.coin}</i>+${esc(fmt(a.income || 0))}/s</div></div>`;
     r.hatch.hidden = true; void r.hatch.offsetWidth; r.hatch.hidden = false; hatT = setTimeout(nextHatch, ms);
   }
   function hatch(a) { queue.push(a); if (queue.length > 4) { const i = queue.findIndex(q => !q.isNew && tierOf(q.rarity) < 3); queue.splice(i < 0 ? 0 : i, 1); } if (!hatT) nextHatch(); }

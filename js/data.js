@@ -29,17 +29,23 @@ export const BIOMES = [
   { id: 'forest', name: 'Whispering Forest', ground: '#5d9a45', path: '#b89765', sky: '#a9dcf0', fog: '#bfe3d8', accent: '#3d7a35', tune: 0,
     egg: ['#8fce6a', '#4d7d37'], income: 1, bossName: 'Grumblewood the Bear', bossSpeed: 11, recLevel: 0, nest: { x: 27, z: -56 },
     animals: six(['rabbit', 'Rabbit'], ['hedgehog', 'Hedgehog'], ['fox', 'Fox'], ['stag', 'Golden Stag'], ['shadowwolf', 'Shadow Wolf'], ['worldowl', 'Omega Owl']) },
+  { id: 'garden', name: 'Blooming Garden', ground: '#7cc455', path: '#d8b98a', sky: '#b5e6ff', fog: '#e4f5d2', accent: '#ff6fa8', tune: 0,
+    egg: ['#ffa6cf', '#6cc04a'], income: 1.6, bossName: 'Gnorman the Garden Gnome', bossSpeed: 11, recLevel: 2, nest: { x: -27, z: -56 },
+    animals: six(['ladybug', 'Ladybug'], ['gardensnail', 'Garden Snail'], ['bumblebee', 'Bumblebee'], ['goldbutterfly', 'Golden Butterfly'], ['flytrap', 'Midnight Flytrap'], ['gnomepet', 'Omega Gnorman']) },
   { id: 'farm', name: 'Sunny Farm', ground: '#a9bd4e', path: '#c9a063', sky: '#9fd8ff', fog: '#f3e7b8', accent: '#c8402f', tune: 1,
-    egg: ['#fff3d6', '#d9503c'], income: 2.6, bossName: 'Big Bertha the Bull', bossSpeed: 11, recLevel: 3, nest: { x: -27, z: -56 },
+    egg: ['#fff3d6', '#d9503c'], income: 2.6, bossName: 'Big Bertha the Bull', bossSpeed: 11, recLevel: 4, nest: { x: -27, z: -56 },
     animals: six(['chicken', 'Chicken'], ['pig', 'Pig'], ['cow', 'Cow'], ['unicorn', 'Unicorn Pony'], ['robosheep', 'Laser Sheep'], ['goldgoose', 'Omega Goose']) },
+  { id: 'swamp', name: 'Misty Swamp', ground: '#56703a', path: '#7d6a48', sky: '#9fb98a', fog: '#8fa67a', accent: '#9ad13c', tune: 2,
+    egg: ['#8aa63e', '#4b3a5e'], income: 4.2, bossName: 'Gatorgulp the Alligator', bossSpeed: 11, recLevel: 6, nest: { x: -27, z: -56 },
+    animals: six(['tadpole', 'Tadpole'], ['mudbeaver', 'Muddy Beaver'], ['dragonfly', 'Dragonfly'], ['goldheron', 'Golden Heron'], ['witchtoad', 'Bog Witch Toad'], ['gatorpet', 'Omega Gatorgulp']) },
   { id: 'jungle', name: 'Tangled Jungle', ground: '#2f7d43', path: '#8b6b42', sky: '#7cc9b0', fog: '#6fb592', accent: '#e8582c', tune: 2,
-    egg: ['#33b892', '#e8582c'], income: 6.8, bossName: 'Kongor the Gorilla', bossSpeed: 11, recLevel: 6, nest: { x: 27, z: -56 },
+    egg: ['#33b892', '#e8582c'], income: 6.8, bossName: 'Kongor the Gorilla', bossSpeed: 11, recLevel: 8, nest: { x: 27, z: -56 },
     animals: six(['frog', 'Tree Frog'], ['parrot', 'Parrot'], ['monkey', 'Monkey'], ['tiger', 'Neon Tiger'], ['ghostpanther', 'Ghost Panther'], ['serpentking', 'Omega Serpent']) },
   { id: 'harvest', name: 'Harvest Field', ground: '#c98f3c', path: '#8f5f36', sky: '#ffc98a', fog: '#f6cf97', accent: '#d9661f', tune: 1,
-    egg: ['#f08a2c', '#6b3d1c'], income: 18, bossName: 'Old Strawjaw the Scarecrow', bossSpeed: 11, recLevel: 9, nest: { x: -27, z: -56 },
+    egg: ['#f08a2c', '#6b3d1c'], income: 18, bossName: 'Old Strawjaw the Scarecrow', bossSpeed: 11, recLevel: 11, nest: { x: -27, z: -56 },
     animals: six(['fieldmouse', 'Field Mouse'], ['crow', 'Crow'], ['turkey', 'Turkey'], ['pumpkinpup', 'Pumpkin Pup'], ['cornstalker', 'Corn Dragon'], ['harvestmoon', 'Omega Moon Hare']) },
   { id: 'desert', name: 'Scorched Desert', ground: '#e3bd74', path: '#c99a55', sky: '#ffd9a0', fog: '#f5d6a0', accent: '#b8562c', tune: 3,
-    egg: ['#f0cf8c', '#b8562c'], income: 46, bossName: 'Skarab the Scorpion', bossSpeed: 11, recLevel: 13, nest: { x: -27, z: -56 },
+    egg: ['#f0cf8c', '#b8562c'], income: 46, bossName: 'Skarab the Scorpion', bossSpeed: 11, recLevel: 14, nest: { x: -27, z: -56 },
     animals: six(['lizard', 'Lizard'], ['meerkat', 'Meerkat'], ['camel', 'Camel'], ['sphinx', 'Sphinx Cat'], ['mummyjackal', 'Mummy Jackal'], ['sunscarab', 'Omega Scarab']) },
   { id: 'mountains', name: 'Thunder Mountains', ground: '#7d9466', path: '#a08c74', sky: '#b6d3ee', fog: '#c9d8e2', accent: '#6d7f94', tune: 4,
     egg: ['#a9b4bf', '#556375'], income: 120, bossName: 'Craghorn the Stone Golem', bossSpeed: 11, recLevel: 17, nest: { x: 27, z: -56 },
@@ -50,8 +56,11 @@ export const BIOMES = [
   { id: 'christmas', name: 'Christmas Village', ground: '#f4f8fb', path: '#c8a27a', sky: '#8fb7e8', fog: '#dbe6f5', accent: '#d8283a', tune: 4,
     egg: ['#e23a46', '#ffffff'], income: 800, bossName: 'Sir Cracksalot the Nutcracker', bossSpeed: 11, recLevel: 25, nest: { x: -27, z: -56 },
     animals: six(['robin', 'Robin'], ['elfcat', 'Elf Cat'], ['snowpup', 'Snowman Pup'], ['reindeer', 'Red-Nosed Reindeer'], ['gingerbear', 'Gingerbread Bear'], ['santadragon', 'Omega Santa Dragon']) },
+  { id: 'garage', name: 'Old Garage', ground: '#8d8f96', path: '#5f6168', sky: '#cdbfa8', fog: '#d6cbb8', accent: '#e0662a', tune: 3,
+    egg: ['#d9482f', '#5b6470'], income: 1300, bossName: 'Rustbucket the Tow Truck', bossSpeed: 11, recLevel: 27, nest: { x: 27, z: -56 },
+    animals: six(['toolboxpup', 'Toolbox Pup'], ['tirepillar', 'Tire-pillar'], ['sparkcat', 'Spark Plug Cat'], ['goldracer', 'Golden Hot Rod Fox'], ['oilraccoon', 'Oil Slick Raccoon'], ['truckpet', 'Omega Rustbucket']) },
   { id: 'kitchen', name: 'Giant Kitchen', ground: '#f3e3c4', path: '#d98a5b', sky: '#ffe2b8', fog: '#ffe9cb', accent: '#e8432e', tune: 1,
-    egg: ['#ffd45c', '#e8432e'], income: 2100, bossName: 'Chef Gutbuster', bossSpeed: 11, recLevel: 29, nest: { x: 27, z: -56 },
+    egg: ['#ffd45c', '#e8432e'], income: 2100, bossName: 'Chef Gutbuster', bossSpeed: 11, recLevel: 30, nest: { x: 27, z: -56 },
     animals: six(['toastcat', 'Toast Cat'], ['sushiseal', 'Sushi Seal'], ['burgerturtle', 'Burger Turtle'], ['donutdog', 'Donut Dachshund'], ['pizzaray', 'Pizza Ray'], ['cakeasaurus', 'Omega Cakeasaurus']) },
   { id: 'mystic', name: 'Mystical Forest', ground: '#3c4f86', path: '#7a6aa8', sky: '#6a5acb', fog: '#6d6bc0', accent: '#8f5cff', tune: 2,
     egg: ['#6f7cff', '#ff8df0'], income: 5400, bossName: 'Eldergloom the Ancient Treant', bossSpeed: 11, recLevel: 33, nest: { x: -27, z: -56 },
@@ -77,6 +86,12 @@ export const BIOMES = [
   { id: 'deepsea', name: 'Deep Sea', ground: '#1d3a5c', path: '#4a6d8c', sky: '#06182f', fog: '#0b2a48', accent: '#19e3d2', tune: 5,
     egg: ['#123a66', '#19e3d2'], income: 4400000, bossName: 'Abyssor the Megalodon', bossSpeed: 11, recLevel: 58, nest: { x: 27, z: -56 },
     animals: six(['glowshrimp', 'Glow Shrimp'], ['blobfish', 'Blobfish'], ['jellyghost', 'Moon Jelly'], ['goldnautilus', 'Golden Nautilus'], ['vampiresquid', 'Vampire Squid'], ['abyssor', 'Omega Abyssor']) },
+  { id: 'arcade', name: 'Arcade', ground: '#2b1f5c', path: '#5a3fa8', sky: '#150c38', fog: '#2a1866', accent: '#ff3fd0', tune: 5,
+    egg: ['#ff3fd0', '#2ff0ff'], income: 11500000, bossName: 'Pixelord the Arcade Machine', bossSpeed: 11, recLevel: 61, nest: { x: -27, z: -56 },
+    animals: six(['pixelchick', 'Pixel Chick'], ['joystickpup', 'Joystick Pup'], ['clawcrab', 'Claw Machine Crab'], ['pinballpanda', 'Golden Pinball Panda'], ['glitchghost', 'Glitch Ghost Cat'], ['pixelpet', 'Omega Pixelord']) },
+  { id: 'waste', name: 'Abandoned Waste Factory', ground: '#5d6448', path: '#8a8a74', sky: '#a9b84a', fog: '#98a850', accent: '#9dff1f', tune: 5,
+    egg: ['#9dff1f', '#3c4038'], income: 30000000, bossName: 'Toxigor the Nuclear Mutant', bossSpeed: 11, recLevel: 64, nest: { x: 27, z: -56 },
+    animals: six(['barrelrat', 'Barrel Rat'], ['gooslug', 'Goo Slug'], ['threeeyefish', 'Three-Eyed Fish'], ['atomlion', 'Atomic Lion'], ['gasmaskpossum', 'Gas Mask Possum'], ['toxipet', 'Omega Toxigor']) },
 ];
 // Every biome's omega animal is a pet version of that biome's own boss.
 export const bossShort = b => b.bossName.split(' the ')[0];
@@ -87,13 +102,22 @@ export const XMAS = { id: 'xmasshop', name: 'Christmas Egg', ground: '#d8283a', 
 // The shop's Frost egg: six icy animals.
 export const FROST = { id: 'frostshop', name: 'Frost Egg', ground: '#5cc8ff', accent: '#2f7fd6', egg: ['#aeeaff', '#ffffff'], income: 3, shop: true,
   animals: six(['frostmouse', 'Frost Mouse'], ['icicleduck', 'Icicle Duck'], ['snowlynx', 'Snow Lynx'], ['glacierelk', 'Glacier Elk'], ['frostwraith', 'Frost Wraith Fox'], ['icedragon', 'Omega Ice Dragon']) };
-export const SETS = [...BIOMES, XMAS, FROST];                         // everything that has an index page
-export const SET_OF = {}; SETS.forEach((s, i) => s.animals.forEach(a => { SET_OF[a.id] = i; }));
+// The shop's Meme egg: six goofy meme animals. Limited stock.
+export const MEME = { id: 'memeshop', name: 'Meme Egg', ground: '#ffd23c', accent: '#ff4fa3', egg: ['#ffe14d', '#ff4fa3'], income: 25, shop: true,
+  animals: six(['wowdoge', 'Wow Doge'], ['bananacat', 'Banana Cat'], ['chillcapy', 'Chill Capybara'], ['stonksbull', 'Golden Stonks Bull'], ['staringhamster', 'Cursed Staring Hamster'], ['gigagorilla', 'Omega Giga Gorilla']) };
+// Limited-time shop characters. They live in the pen and earn, but have no index page.
+export const LIMITED = { id: 'limited', name: 'Limited edition', egg: ['#3a3f4a', '#ffd23c'], income: 5, hidden: true, animals: [{ id: 'bigrock', name: 'Big Rock', rarity: 'omega' }] };
+export const SETS = [...BIOMES, XMAS, FROST, MEME];                   // everything that has an index page
+export const ALL = [...SETS, LIMITED];                               // everything that can be in the pen
+export const SET_OF = {}; ALL.forEach((s, i) => s.animals.forEach(a => { SET_OF[a.id] = i; }));
 export const claimReward = () => 100;   // coins for completing an index page
 export const CYCLE = 240, NIGHT = 24;                          // eggs refresh every CYCLE seconds; the last NIGHT seconds are dark
 // Shop. price(ctx) with ctx = { income: coins per second, best: highest biome index visited }
 const scaled = (base, secs) => c => { const v = Math.max(base, c.income * secs), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.ceil(v / p) * p; };
 export const SHOP = [
+  // stock = how many can be bought (kept per save); until = when it leaves the shop
+  { id: 'bigrock', kind: 'egg', name: 'Big Rock', desc: 'The eyebrow meme himself. Only here for 2 days!', price: () => 25000, stock: 500, until: Date.parse('2026-12-27T12:00:00-05:00') },
+  { id: 'meme', kind: 'egg', name: 'Meme Egg', desc: 'Six meme animals you can only get here', price: () => 10000, stock: 500 },
   { id: 'xmas', kind: 'egg', name: 'Christmas Egg', desc: 'Six silly Christmas animals you can only get here', price: () => 500 },
   { id: 'frost', kind: 'egg', name: 'Frost Egg', desc: 'Six icy animals you can only get here', price: () => 500 },
   { id: 'mystery', kind: 'egg', name: 'Mystery Egg', desc: 'A random egg from any biome you have visited', price: c => Math.round(400 * BIOMES[c.best].income) },
@@ -110,23 +134,23 @@ export const SHOP = [
 ];
 export const biomeZ = i => -i * ZONE_L;                       // world z of biome i's home-side edge
 export const nestWorld = i => ({ x: BIOMES[i].nest.x, z: biomeZ(i) + BIOMES[i].nest.z });
-export const animalIncome = (biomeIdx, rarity) => Math.round(SETS[biomeIdx].income * RARITY[rarity].mult);
+export const animalIncome = (biomeIdx, rarity) => Math.round(ALL[biomeIdx].income * RARITY[rarity].mult);
 export const sellPrice = (biomeIdx, rarity) => animalIncome(biomeIdx, rarity) * 10;
 
-export const MAX_PEN = 8, MAX_BAR = 8;                         // levels run 1..8
-export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...18 (eggs + animals)
-export const penHalf = lvl => ({ hx: 9 + lvl * 0.7, hz: 8 + lvl * 0.9 });   // half extents of the pen
+export const MAX_PEN = 11, MAX_BAR = 13;                      // levels run from 1
+export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...24 (eggs + animals)
+export const penHalf = lvl => ({ hx: 9 + Math.min(lvl, 9) * 0.7, hz: 8 + Math.min(lvl, 8) * 0.9 });   // half extents of the pen
 export const hatchSpeed = lvl => 1 + (lvl - 1) * 0.25;
-export const penCost = lvl => Math.round(60 * Math.pow(8, lvl - 1));      // cost to go from lvl to lvl+1
-export const barCost = lvl => Math.round(40 * Math.pow(7, lvl - 1));
-export const BAR_XP = [0, 1, 2, 5, 12, 28, 60, 120, 240];        // XP per pull-up, index = bar level
+export const penCost = lvl => Math.round(60 * Math.pow(8, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));      // cost to go from lvl to lvl+1
+export const barCost = lvl => Math.round(40 * Math.pow(7, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));
+export const BAR_XP = [0, 1, 2, 5, 12, 28, 60, 120, 240, 420, 750, 1300, 2300, 4000];        // XP per pull-up, index = bar level
 export const repTime = lvl => 1.05 - lvl * 0.05;               // seconds per pull-up
-export const PEN_NAMES = ['', 'Stick Pen', 'Picket Pen', 'Ranch Pen', 'Stone Pen', 'Iron Pen', 'Royal Pen', 'Crystal Pen', 'Cosmic Pen'];
-export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig', 'Chrome Rig', 'Golden Rig', 'Plasma Rig', 'Cosmic Rig'];
+export const PEN_NAMES = ['', 'Stick Pen', 'Picket Pen', 'Ranch Pen', 'Stone Pen', 'Iron Pen', 'Royal Pen', 'Crystal Pen', 'Cosmic Pen', 'Dragon Pen', 'Rainbow Pen', 'Omega Pen'];
+export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig', 'Chrome Rig', 'Golden Rig', 'Plasma Rig', 'Cosmic Rig', 'Lava Rig', 'Diamond Rig', 'Galaxy Rig', 'Rainbow Rig', 'Omega Rig'];
 export const xpNeed = level => Math.ceil(4 * Math.pow(1.2, Math.min(level, 45)) * Math.pow(1.1, Math.max(0, level - 45))); // XP to go from level to level+1
-export const MAX_LEVEL = 70;
+export const MAX_LEVEL = 80;
 export const speedFor = level => 12 + 1.1 * level;             // run speed, units / s
 export const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T']; let i = -1; while (n >= 1000 && i < 3) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 // Boss speed: at the recommended level you must dodge some slams; 2 levels higher you can get away without dodging.
 // t = seconds to run home at the recommended level. Longer runs meet more slams, so those bosses get less of an edge.
-BIOMES.forEach((b, i) => { if (!i) return; const d = i * ZONE_L + 54, t = d / speedFor(b.recLevel); const v = speedFor(b.recLevel), edge = Math.min(1, 1.6 - .162 * t + 2.2 * t / v); b.bossSpeed = +(d / (t - edge)).toFixed(1); });
+BIOMES.forEach((b, i) => { if (!i) return; const d = i * ZONE_L + 54, t = d / speedFor(b.recLevel); const v = speedFor(b.recLevel), edge = Math.min(1, 1.6 - .162 * t + 2.2 * t / v) - Math.max(0, t - 21.8) * .75; b.bossSpeed = +(d / (t - edge)).toFixed(1); });
