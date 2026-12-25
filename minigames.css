@@ -1,0 +1,59 @@
+/* Mini games overlay (js/minigames.js). Uses the variables and .btn of style.css. */
+.mg { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; color: var(--ink); font: 800 15px/1.25 var(--txt); background: #2a2470; background-image: radial-gradient(circle at 50% 0, #6f5bff 0, #3a2f9a 55%, #241d63 100%); overflow: hidden; animation: mgIn .18s ease-out; -webkit-user-select: none; user-select: none; }
+.mg:focus { outline: none; }
+.mg svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mg b, .mg h2, .mg h3 { font-family: var(--num); font-weight: 400; margin: 0; }
+.mg-top { flex: none; display: flex; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); background: var(--c, var(--orange)); border-bottom: 4px solid var(--ink); }
+.mg-top h2 { flex: 1; min-width: 0; font-size: 30px; line-height: 1; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 3px 5px; }
+.mg-top .mg-x { width: 56px; height: 50px; padding: 8px 10px; --c: var(--red); --d: 4px; flex: none; }
+.mg-top .mg-back { --c: var(--blue); --d: 4px; padding: 13px 15px 14px; flex: none; }
+.mg-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.mg-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+/* menu */
+.mg-menu { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; padding: 18px 16px max(20px, env(safe-area-inset-bottom)); }
+.mg-list { margin: auto; width: 100%; max-width: 980px; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.mg-card { flex: 0 1 300px; display: flex; flex-direction: column; padding: 0; text-align: left; color: var(--ink); font: inherit; background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 7px 0 var(--ink); overflow: hidden; cursor: pointer; touch-action: manipulation; transition: transform .1s, box-shadow .1s; }
+.mg-card:hover { transform: translateY(-3px); box-shadow: 0 10px 0 var(--ink); } .mg-card:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--ink); } .mg-card:focus-visible, .mg .btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.mg-art { flex: none; display: block; height: 138px; border-bottom: 4px solid var(--ink); background: var(--c); overflow: hidden; } .mg-art canvas { position: static; width: 100%; height: 100%; object-fit: cover; }
+.mg-txt { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 10px; padding: 9px 13px 15px; } .mg-txt b { grid-column: 1 / 3; font-size: 23px; line-height: 1.1; } .mg-txt i { grid-column: 1 / 3; font-style: normal; color: #4d4972; min-height: 2.5em; }
+.mg-best { display: flex; align-items: center; gap: 6px; font: 400 17px/1 var(--num); } .mg-best svg { width: 26px; height: 26px; flex: none; }
+.mg-card .btn { display: block; --c: var(--green); --d: 4px; padding: 10px 20px 11px; font-size: 19px; }
+
+/* result, pause */
+.mg-over { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; background: #1f1a3d90; overflow-y: auto; animation: mgIn .2s ease-out; }
+.mg-res { position: relative; width: min(430px, 100%); padding: 20px 20px 24px; text-align: center; background: var(--paper); border: 4px solid var(--ink); border-radius: 28px; box-shadow: 0 8px 0 var(--ink); animation: mgPop .32s cubic-bezier(.3, 1.6, .6, 1); }
+.mg-res h3 { font-size: 32px; line-height: 1.05; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+.mg-rec { display: inline-block; margin-top: 10px; padding: 6px 18px 8px; font: 400 22px/1 var(--num); border: 3px solid var(--ink); border-radius: 14px; background: var(--rb) 0 0 / 200% 100%; animation: mgRb 2.5s linear infinite; }
+.mg-score { margin: 14px auto 12px; padding: 10px 0 12px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; } .mg-score small { display: block; font-size: 15px; color: #4d4972; } .mg-score b { display: block; font-size: 70px; line-height: 1; color: var(--orange); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+.mg-pair { display: flex; gap: 12px; margin-bottom: 18px; } .mg-pair > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 8px 9px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; } .mg-pair .won { background: linear-gradient(#ffe169, #ffc31f); } .mg-pair svg { width: 32px; height: 32px; flex: none; } .mg-pair b { font-size: 23px; line-height: 1; } .mg-pair small { display: block; font-size: 13px; line-height: 1.1; text-align: left; }
+.mg-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; } .mg-acts .btn:first-child { grid-column: 1 / 3; font-size: 25px; padding: 16px 12px 18px; }
+.mg-wait { pointer-events: none; }
+.mg-conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .mg-conf i { position: absolute; top: -24px; width: 13px; height: 18px; border: 2px solid var(--ink); border-radius: 4px; animation: mgFall 2.6s linear both; }
+
+/* memory match */
+.mg-mem { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; background: radial-gradient(circle at 50% 40%, #8fe3ff, #46a8ee 70%, #2f86d6); }
+.mg-hud { flex: none; display: flex; gap: 8px; padding: 12px 10px 4px; } .mg-hud span { padding: 6px 12px 7px; font-size: 15px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; } .mg-hud b { font-size: 20px; line-height: 1; margin-left: 4px; }
+.mg-grid { flex: 1; min-height: 0; width: 100%; display: grid; place-content: center; gap: 10px; }
+.mg-mc { position: relative; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; touch-action: manipulation; outline: none; -webkit-tap-highlight-color: transparent; }
+.mg-mc > span { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .26s; } .mg-mc.up > span { transform: rotateY(180deg); }
+.mg-mc i { position: absolute; inset: 0; display: grid; place-items: center; border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden; }
+.mg-mc .bk { background: repeating-linear-gradient(45deg, #ff7aa8 0 12px, #ff5f8f 12px 24px); } .mg-mc .bk svg { width: 58%; height: 58%; } .mg-mc:hover .bk { filter: brightness(1.07); }
+.mg-mc .fr { background: radial-gradient(circle at 50% 40%, #fff, var(--f, #ffe9a8)); transform: rotateY(180deg); } .mg-mc .fr img { width: 124%; height: 124%; margin: -12%; max-width: none; object-fit: contain; } .mg-mc .fr svg { width: 64%; height: 64%; }
+.mg-mc.sel i { outline: 5px solid #fff; } .mg-mc.ok { animation: mgOk .45s; } .mg-mc.ok .fr { border-color: #1f8f3a; box-shadow: 0 4px 0 #1f8f3a; } .mg-mc.no { animation: mgNo .3s; }
+.mg-say { position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none; animation: mgSay 1.2s both; } .mg-say b { font-size: 54px; line-height: 1; color: var(--yellow); -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill; }
+
+@media (max-width: 640px) {
+  .mg-top h2 { font-size: 24px; } .mg-menu { padding: 14px 12px; } .mg-list { gap: 13px; }
+  .mg-card { flex: 1 1 100%; flex-direction: row; border-radius: 20px; box-shadow: 0 5px 0 var(--ink); } .mg-art { width: 118px; height: auto; min-height: 112px; border-bottom: 0; border-right: 4px solid var(--ink); } .mg-txt { padding: 8px 11px 12px; } .mg-txt b { font-size: 20px; } .mg-txt i { font-size: 14px; line-height: 1.2; min-height: 0; } .mg-card .btn { font-size: 17px; padding: 8px 16px 9px; }
+  .mg-grid { gap: 8px; }
+}
+@media (max-height: 640px) and (min-width: 641px) { .mg-art { height: 100px; } .mg-res { padding: 12px 18px 18px; } .mg-score b { font-size: 50px; } .mg-score { margin: 8px auto; } .mg-pair { margin-bottom: 12px; } }
+@keyframes mgIn { from { opacity: 0; } }
+@keyframes mgPop { from { transform: scale(.6); opacity: 0; } }
+@keyframes mgRb { to { background-position: -200% 0; } }
+@keyframes mgFall { to { transform: translateY(115vh) rotate(720deg); } }
+@keyframes mgOk { 40% { transform: scale(1.12); } }
+@keyframes mgNo { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes mgSay { 0% { transform: scale(.4); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mg, .mg *, .mg-rec { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .mg-mc > span { transition-duration: .01s; } .mg-say { animation: none; } .mg-conf { display: none; } }

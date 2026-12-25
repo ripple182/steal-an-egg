@@ -10,6 +10,8 @@ export const HOME = {
   bar: { x: 20, z: 26 },           // centre of the pull-up bar station
   penBoard: { x: -4, z: 40 },      // sign/kiosk where you upgrade the pen
   shop: { x: -17, z: 9 },          // the market stall (opens the shop)
+  portal: { x: 34, z: 13 },        // the gate between World 1 and World 2
+  games: { x: 35, z: 51 },         // the mini game arcade
   barBoard: { x: 30, z: 38 },      // sign/kiosk where you upgrade the bar
 };
 // Rarities, weakest to strongest. weight = % chance per egg, mult = income multiplier, hatch = seconds.
@@ -93,6 +95,31 @@ export const BIOMES = [
     egg: ['#9dff1f', '#3c4038'], income: 30000000, bossName: 'Toxigor the Nuclear Mutant', bossSpeed: 11, recLevel: 64, nest: { x: 27, z: -56 },
     animals: six(['barrelrat', 'Barrel Rat'], ['gooslug', 'Goo Slug'], ['threeeyefish', 'Three-Eyed Fish'], ['atomlion', 'Atomic Lion'], ['gasmaskpossum', 'Gas Mask Possum'], ['toxipet', 'Omega Toxigor']) },
 ];
+// World 2: same home and pen, other zones outside the gate. Everything out there is W2.scale times bigger and eggs are heavy.
+export const W2 = { minSpeed: 90, scale: 1.5, carry: 0.5 };
+const zone2 = (id, name, bossName, [ground, path, sky, fog, accent, ...egg], tune, income, recLevel, side, animals) => ({ id, name, ground, path, sky, fog, accent, tune, egg, income, bossName, bossSpeed: 60, recLevel, nest: { x: 27 * side, z: -56 }, world: 2, animals: six(...animals) });
+BIOMES.push(
+  zone2('warzone', 'Abandoned War Zone', 'General Ironclank the War Robot', ['#7a7a55', '#5c5444', '#c9b58c', '#c4b691', '#e0812a', '#6f7a45', '#e0a03a'], 5, 150e6, 71, 1,
+    [['helmetpup', 'Helmet Pup'], ['radiopigeon', 'Radio Pigeon'], ['camomole', 'Camo Mole'], ['goldtankturtle', 'Golden Tank Turtle'], ['nightraven', 'Night Ops Raven'], ['ironclankpet', 'Ironclank']]),
+  zone2('haunted', 'Haunted House', 'Count Cobweb the Vampire', ['#4b4a5e', '#6d5a74', '#2a1c4a', '#43306b', '#ff8a1f', '#ff8a1f', '#2a1c4a'], 2, 390e6, 79, -1,
+    [['ghostkitten', 'Ghost Kitten'], ['pumpkinbat', 'Pumpkin Bat'], ['candycornpig', 'Candy Corn Pig'], ['goldskeledog', 'Golden Skeleton Dog'], ['nightmarespider', 'Nightmare Spider'], ['cobwebpet', 'Cobweb']]),
+  zone2('july4', '4th of July', 'Captain Kaboom the Eagle', ['#4f9a4a', '#e9e2d0', '#1c2a66', '#33468f', '#ff3b45', '#e8303f', '#3a66e0'], 0, 1e9, 88, 1,
+    [['hotdogpup', 'Hot Dog Pup'], ['sparklerfox', 'Sparkler Fox'], ['watermelonbear', 'Watermelon Bear'], ['libertylion', 'Golden Liberty Lion'], ['rocketskunk', 'Midnight Rocket Skunk'], ['kaboompet', 'Kaboom']]),
+  zone2('warehouse', 'Abandoned Package Warehouse', 'Boxzilla the Box Monster', ['#9c9488', '#6f6a63', '#cbbd9f', '#d3c6a8', '#d98a3a', '#d9a565', '#4aa0e0'], 3, 2.6e9, 97, -1,
+    [['boxcat', 'Box Cat'], ['tapesnail', 'Tape Snail'], ['forkliftbull', 'Forklift Bull'], ['goldparcelpanda', 'Golden Parcel Panda'], ['lostmailmoth', 'Lost Mail Moth'], ['boxzillapet', 'Boxzilla']]),
+  zone2('island', 'Treasure Island', 'Captain Clawbeard the Pirate Crab', ['#f2dc9c', '#d9b877', '#5fd0ff', '#bfeeff', '#ff7a4a', '#ffd76a', '#1fb5c9'], 1, 6.8e9, 106, 1,
+    [['coconutcrab', 'Coconut Crab'], ['flamingo', 'Flamingo'], ['surfotter', 'Surfing Otter'], ['goldtoucan', 'Golden Toucan'], ['cursedmonkey', 'Cursed Pirate Monkey'], ['clawbeardpet', 'Clawbeard']]),
+  zone2('ruins', 'Ancient Ruins', 'Rumblestone the Temple Guardian', ['#8f9c5c', '#cdbb8a', '#f3c98a', '#ead2a0', '#2fc7a0', '#c9b88a', '#2fc7a0'], 2, 18e9, 115, -1,
+    [['stonefrog', 'Stone Frog'], ['vineferret', 'Vine Ferret'], ['mosaicsnake', 'Mosaic Snake'], ['goldjaguar', 'Golden Jaguar'], ['cursedidol', 'Cursed Idol Owl'], ['rumblepet', 'Rumblestone']]),
+  zone2('dino', 'Dino Valley', 'Rexosaurus the T-Rex', ['#6aa04a', '#a07a4c', '#ffd2a8', '#e9d3b0', '#ff5a2a', '#8fce5a', '#7a4a2c'], 1, 46e9, 124, 1,
+    [['babytrike', 'Baby Triceratops'], ['stegopup', 'Stego Pup'], ['raptorchick', 'Raptor Chick'], ['goldptero', 'Golden Pterodactyl'], ['fossilraptor', 'Fossil Raptor'], ['rexpet', 'Rexosaurus']]),
+  zone2('west', 'Wild West Town', 'Sheriff Stampede the Buffalo', ['#d9a566', '#b98350', '#ffb86a', '#f7cd96', '#b5432a', '#d98a4a', '#6b3a22'], 3, 120e9, 133, -1,
+    [['tumblehog', 'Tumbleweed Hedgehog'], ['cowboycat', 'Cowboy Cat'], ['cactuscoyote', 'Cactus Coyote'], ['goldmustang', 'Golden Mustang'], ['outlawvulture', 'Outlaw Vulture'], ['stampedepet', 'Stampede']]),
+  zone2('carnival', 'Crazy Carnival', 'Jumbo Jingles the Circus Elephant', ['#6cb86a', '#f0d9a8', '#5a3fb0', '#8a62d0', '#ff4f8a', '#ff4f6a', '#ffe14d'], 4, 310e9, 143, 1,
+    [['popcornchick', 'Popcorn Chick'], ['balloonpoodle', 'Balloon Poodle'], ['jugglingseal', 'Juggling Seal'], ['goldcarousel', 'Golden Carousel Pony'], ['creepyjack', 'Creepy Jack in the Box'], ['jumbopet', 'Jumbo Jingles']]),
+  zone2('robotcity', 'Robot City', 'Megabyte the Mega Robot', ['#39415c', '#5a6a90', '#0c1230', '#1c2a5c', '#22e0ff', '#22e0ff', '#39415c'], 5, 800e9, 153, -1,
+    [['boltbunny', 'Bolt Bunny'], ['dronebee', 'Drone Bee'], ['magnetmouse', 'Magnet Mouse'], ['goldcybertiger', 'Golden Cyber Tiger'], ['virusviper', 'Virus Viper'], ['megabytepet', 'Megabyte']]),
+);
 // Every biome's omega animal is a pet version of that biome's own boss.
 export const bossShort = b => b.bossName.split(' the ')[0];
 BIOMES.forEach(b => { b.animals[5].name = 'Omega ' + bossShort(b); });
@@ -111,8 +138,20 @@ export const LIMITED = { id: 'limited', name: 'Limited', ground: '#ffd23c', acce
   { id: 'skibidi', name: 'Skibidi Toilet', rarity: 'omega', income: 2e9, price: 20e9 },
   { id: 'bigrock', name: 'Big Rock', rarity: 'omega', income: 500e6, price: 50e6 },
   { id: 'johnpork', name: 'John Pork', rarity: 'omega', income: 20e6, price: 35e6 }] };
-export const SETS = [...BIOMES, XMAS, FROST, MEME];                   // everything that has an index page
-export const ALL = [...SETS, LIMITED];                               // everything that can be in the pen
+// World 2's three shop eggs: six animals each, common to omega.
+export const HERO = { id: 'heroshop', name: 'Superhero Egg', ground: '#e8303f', accent: '#2f6fe0', egg: ['#e8303f', '#ffd23c'], income: 500e6, shop: true,
+  animals: six(['superhamster', 'Super Hamster'], ['maskedfrog', 'Masked Frog'], ['laserllama', 'Laser Llama'], ['goldcaptaincat', 'Golden Captain Cat'], ['midnightbat', 'Midnight Cape Bat'], ['thunderduck', 'Omega Thunder Duck']) };
+export const SPORT = { id: 'sportshop', name: 'Sports Egg', ground: '#3aa655', accent: '#ff8a1f', egg: ['#ff8a1f', '#ffffff'], income: 10e9, shop: true,
+  animals: six(['soccerpup', 'Soccer Pup'], ['skatesloth', 'Skateboard Sloth'], ['hoopgiraffe', 'Basketball Giraffe'], ['goldboxerroo', 'Golden Boxer Kangaroo'], ['ninjashark', 'Shadow Karate Shark'], ['champrhino', 'Omega Champion Rhino']) };
+export const MUSIC = { id: 'musicshop', name: 'Music Egg', ground: '#8f5cff', accent: '#2ff0ff', egg: ['#8f5cff', '#2ff0ff'], income: 300e9, shop: true,
+  animals: six(['drumbunny', 'Drum Bunny'], ['guitargecko', 'Guitar Gecko'], ['pianopenguin', 'Piano Penguin'], ['goldsaxfox', 'Golden Sax Fox'], ['metalwolf', 'Heavy Metal Wolf'], ['djdragon', 'Omega DJ Dragon']) };
+// World 2's limited shop characters.
+export const LIMITED2 = { id: 'limited2', name: 'Limited, World 2', ground: '#b45cff', accent: '#1d1a2b', egg: ['#b45cff', '#1d1a2b'], income: 0, hidden: true, animals: [
+  { id: 'buffpepper', name: 'Buff Pepper', rarity: 'omega', income: 50e15, price: 10e15 },
+  { id: 'krampus', name: 'Krampus', rarity: 'omega', income: 20e15, price: 1e15 },
+  { id: 'robosnowman', name: 'Robotic Snowman', rarity: 'omega', income: 200e12, price: 50e12 }] };
+export const SETS = [...BIOMES, XMAS, FROST, MEME, HERO, SPORT, MUSIC];                   // everything that has an index page
+export const ALL = [...SETS, LIMITED, LIMITED2];                               // everything that can be in the pen
 export const SET_OF = {}; ALL.forEach((s, i) => s.animals.forEach(a => { SET_OF[a.id] = i; }));
 export const claimReward = () => 100;   // coins for completing an index page
 export const CYCLE = 240, NIGHT = 24;                          // eggs refresh every CYCLE seconds; the last NIGHT seconds are dark
@@ -120,47 +159,71 @@ export const CYCLE = 240, NIGHT = 24;                          // eggs refresh e
 const scaled = (base, secs) => c => { const v = Math.max(base, c.income * secs), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.ceil(v / p) * p; };
 export const SHOP = [
   // stock = how many can be bought (kept per save); until = when it leaves the shop
-  { id: 'pepper', kind: 'egg', tag: 'Best in whole game', name: 'Pepper', desc: 'The bravest Dalmatian firefighter ever', stock: 500 },
-  { id: 'skibidi', kind: 'egg', name: 'Skibidi Toilet', desc: 'He sings. He flushes. He gets rich.', stock: 500 },
-  { id: 'bigrock', kind: 'egg', name: 'Big Rock', desc: 'The eyebrow meme himself. Only here for 2 days!', stock: 500, until: Date.parse('2026-12-27T12:00:00-05:00') },
-  { id: 'johnpork', kind: 'egg', name: 'John Pork', desc: 'John Pork is calling. Pick up!', stock: 500 },
-  { id: 'meme', kind: 'egg', name: 'Meme Egg', desc: 'Six meme animals you can only get here', price: () => 10000, stock: 500 },
-  { id: 'xmas', kind: 'egg', name: 'Christmas Egg', desc: 'Six silly Christmas animals you can only get here', price: () => 500 },
-  { id: 'frost', kind: 'egg', name: 'Frost Egg', desc: 'Six icy animals you can only get here', price: () => 500 },
-  { id: 'mystery', kind: 'egg', name: 'Mystery Egg', desc: 'A random egg from any biome you have visited', price: c => Math.round(400 * BIOMES[c.best].income) },
+  { id: 'pepper', w: 1, kind: 'egg', tag: 'Best in World 1', name: 'Pepper', desc: 'The bravest Dalmatian firefighter ever', stock: 500 },
+  { id: 'skibidi', w: 1, kind: 'egg', name: 'Skibidi Toilet', desc: 'He sings. He flushes. He gets rich.', stock: 500 },
+  { id: 'bigrock', w: 1, kind: 'egg', name: 'Big Rock', desc: 'The eyebrow meme himself. Only here for 2 days!', stock: 500, until: Date.parse('2026-12-27T12:00:00-05:00') },
+  { id: 'johnpork', w: 1, kind: 'egg', name: 'John Pork', desc: 'John Pork is calling. Pick up!', stock: 500 },
+  { id: 'meme', w: 1, kind: 'egg', name: 'Meme Egg', desc: 'Six meme animals you can only get here', price: () => 10000, stock: 500 },
+  { id: 'xmas', w: 1, kind: 'egg', name: 'Christmas Egg', desc: 'Six silly Christmas animals you can only get here', price: () => 500 },
+  { id: 'frost', w: 1, kind: 'egg', name: 'Frost Egg', desc: 'Six icy animals you can only get here', price: () => 500 },
+  { id: 'mystery', w: 1, kind: 'egg', name: 'Mystery Egg', desc: 'A random egg from any biome you have visited', price: c => Math.round(400 * BIOMES[c.best].income) },
+  { id: 'buffpepper', w: 2, kind: 'egg', tag: 'Best in whole game', name: 'Buff Pepper', desc: 'She hit the gym. A lot. Still puts out fires.', stock: 500 },
+  { id: 'krampus', w: 2, kind: 'egg', name: 'Krampus', desc: 'Santa keeps a list. He keeps a bigger sack.', stock: 500 },
+  { id: 'robosnowman', w: 2, kind: 'egg', name: 'Robotic Snowman', desc: 'Half snow, half robot, never melts', stock: 500 },
+  { id: 'heroegg', w: 2, kind: 'egg', name: 'Superhero Egg', desc: 'Six caped heroes, Common to Omega', price: () => 25e9 },
+  { id: 'sport', w: 2, kind: 'egg', name: 'Sports Egg', desc: 'Six champions, Common to Omega', price: () => 500e9 },
+  { id: 'music', w: 2, kind: 'egg', name: 'Music Egg', desc: 'Six rock stars, Common to Omega', price: () => 15e12 },
+  { id: 'mystery2', w: 2, kind: 'egg', name: 'World 2 Mystery Egg', desc: 'A random egg from any World 2 zone you have visited', price: c => Math.round(400 * BIOMES[c.best2].income) },
+  { id: 'giant', w: 2, kind: 'boost', name: 'Giant Potion', desc: 'Become huge for 60 seconds. Boss slams cannot slow you', price: scaled(5e9, 30), secs: 60 },
+  { id: 'party', w: 2, kind: 'boost', name: 'Disco Party', desc: 'Your whole pen dances for 60 seconds and earns 3x', price: scaled(5e9, 60), secs: 60 },
+  { id: 'fireworks', w: 2, kind: 'boost', name: 'Firework Show', desc: 'Light up the sky over your base for 20 seconds', price: scaled(1e9, 5), secs: 20 },
   { id: 'luck', kind: 'boost', name: 'Lucky Clover', desc: 'Twice the chance of top eggs at the next refresh', price: scaled(400, 90) },
   { id: 'refresh', kind: 'boost', name: 'Night Bell', desc: 'Bring the night now and refresh every egg', price: scaled(300, 60) },
   { id: 'soda', kind: 'boost', name: 'Speed Soda', desc: 'Run 25% faster for 90 seconds', price: scaled(150, 30), secs: 90 },
   { id: 'coins2', kind: 'boost', name: 'Double Coins', desc: 'Animals earn twice as much for 5 minutes', price: scaled(250, 100), secs: 300 },
   { id: 'shield', kind: 'boost', name: 'Bubble Shield', desc: 'Blocks one boss catch and stuns the boss', price: scaled(200, 45) },
   { id: 'hatchnow', kind: 'boost', name: 'Hot Lamp', desc: 'Hatch every egg in your pen right now', price: scaled(100, 25) },
-  { id: 'hat-santa', kind: 'hat', name: 'Santa Hat', desc: 'Wear it with pride', price: () => 1000 },
-  { id: 'hat-chef', kind: 'hat', name: 'Chef Hat', desc: 'Kitchen approved', price: () => 20000 },
-  { id: 'hat-crown', kind: 'hat', name: 'Royal Crown', desc: 'For egg royalty', price: () => 500000 },
-  { id: 'hat-halo', kind: 'hat', name: 'Omega Halo', desc: 'The rarest thing you can wear', price: () => 25000000 },
+  { id: 'hat-santa', w: 1, kind: 'hat', name: 'Santa Hat', desc: 'Wear it with pride', price: () => 1000 },
+  { id: 'hat-chef', w: 1, kind: 'hat', name: 'Chef Hat', desc: 'Kitchen approved', price: () => 20000 },
+  { id: 'hat-crown', w: 1, kind: 'hat', name: 'Royal Crown', desc: 'For egg royalty', price: () => 500000 },
+  { id: 'hat-halo', w: 1, kind: 'hat', name: 'Omega Halo', desc: 'The rarest thing you can wear', price: () => 25000000 },
+  { id: 'hat-cowboy', w: 2, kind: 'hat', name: 'Cowboy Hat', desc: 'Yeehaw', price: () => 50e9 },
+  { id: 'hat-pirate', w: 2, kind: 'hat', name: 'Pirate Hat', desc: 'Skull and crossbones included', price: () => 500e9 },
+  { id: 'hat-fire', w: 2, kind: 'hat', name: 'Firefighter Helmet', desc: 'Match with Pepper', price: () => 5e12 },
+  { id: 'hat-dino', w: 2, kind: 'hat', name: 'Dino Hood', desc: 'Rawr means hello', price: () => 50e12 },
+  { id: 'hat-robot', w: 2, kind: 'hat', name: 'Robot Visor', desc: 'Beep boop, glowing eyes', price: () => 500e12 },
+  { id: 'hat-dragon', w: 2, kind: 'hat', name: 'Dragon Crown', desc: 'Real fire on top', price: () => 5e15 },
+  { id: 'trail-spark', w: 2, kind: 'trail', name: 'Sparkle Trail', desc: 'Leave glitter wherever you run', price: () => 100e9 },
+  { id: 'trail-fire', w: 2, kind: 'trail', name: 'Fire Trail', desc: 'Too fast for the ground', price: () => 10e12 },
+  { id: 'trail-rainbow', w: 2, kind: 'trail', name: 'Rainbow Trail', desc: 'A rainbow follows you', price: () => 1e15 },
+  { id: 'trail-galaxy', w: 2, kind: 'trail', name: 'Galaxy Trail', desc: 'Stars and planets behind you', price: () => 20e15 },
 ];
-for (const it of SHOP) { const a = LIMITED.animals.find(q => q.id === it.id); if (a) { it.limited = true; it.price = () => a.price; it.earns = a.income; } }
-export const biomeZ = i => -i * ZONE_L;                       // world z of biome i's home-side edge
-export const nestWorld = i => ({ x: BIOMES[i].nest.x, z: biomeZ(i) + BIOMES[i].nest.z });
+for (const it of SHOP) { const a = [...LIMITED.animals, ...LIMITED2.animals].find(q => q.id === it.id); if (a) { it.limited = true; it.price = () => a.price; it.earns = a.income; } }
+// Layout: each world starts again at z = 0. j = place in its own world, len = depth, z0 = home-side edge, s = scale.
+const count = { 1: 0, 2: 0 }; BIOMES.forEach(b => { b.world ??= 1; b.j = count[b.world]++; b.s = b.world === 2 ? W2.scale : 1; b.len = ZONE_L * b.s; b.z0 = b.j ? -b.j * b.len : 0; });
+export const FIRST2 = count[1], worldEnd = w => -count[w] * ZONE_L * (w === 2 ? W2.scale : 1);   // index of the first World 2 biome; far edge of a world
+export const biomeZ = i => BIOMES[i].z0, biomeEnd = i => BIOMES[i].z0 - BIOMES[i].len;
+export const nestWorld = i => { const b = BIOMES[i]; return { x: b.nest.x * b.s, z: b.z0 + b.nest.z * b.s }; };
 export const animalIncome = (biomeIdx, rarity) => Math.round(ALL[biomeIdx].income * RARITY[rarity].mult);
 // Income and sale value of one animal (a = its entry in a set). Limited characters sell for half their price.
 export const incomeOf = (setIdx, a) => a.income ?? animalIncome(setIdx, a.rarity);
 export const sellPrice = (setIdx, a) => a.price ? a.price / 2 : animalIncome(setIdx, a.rarity) * 10;
 
-export const MAX_PEN = 11, MAX_BAR = 13;                      // levels run from 1
-export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...24 (eggs + animals)
+export const MAX_PEN = 14, MAX_BAR = 16;                      // levels run from 1
+export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...30 (eggs + animals)
 export const penHalf = lvl => ({ hx: 9 + Math.min(lvl, 9) * 0.7, hz: 8 + Math.min(lvl, 8) * 0.9 });   // half extents of the pen
 export const hatchSpeed = lvl => 1 + (lvl - 1) * 0.25;
-export const penCost = lvl => Math.round(60 * Math.pow(8, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));      // cost to go from lvl to lvl+1
-export const barCost = lvl => Math.round(40 * Math.pow(7, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));
-export const BAR_XP = [0, 1, 2, 5, 12, 28, 60, 120, 240, 420, 750, 1300, 2300, 4000];        // XP per pull-up, index = bar level
-export const repTime = lvl => 1.05 - lvl * 0.05;               // seconds per pull-up
-export const PEN_NAMES = ['', 'Stick Pen', 'Picket Pen', 'Ranch Pen', 'Stone Pen', 'Iron Pen', 'Royal Pen', 'Crystal Pen', 'Cosmic Pen', 'Dragon Pen', 'Rainbow Pen', 'Omega Pen'];
-export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig', 'Chrome Rig', 'Golden Rig', 'Plasma Rig', 'Cosmic Rig', 'Lava Rig', 'Diamond Rig', 'Galaxy Rig', 'Rainbow Rig', 'Omega Rig'];
-export const xpNeed = level => Math.ceil(4 * Math.pow(1.2, Math.min(level, 45)) * Math.pow(1.1, Math.max(0, level - 45))); // XP to go from level to level+1
-export const MAX_LEVEL = 80;
+const PEN_W2 = { 11: 100e9, 12: 5e12, 13: 250e12 }, BAR_W2 = { 13: 200e9, 14: 10e12, 15: 500e12 };   // the last three upgrades are priced for World 2
+export const penCost = lvl => PEN_W2[lvl] ?? Math.round(60 * Math.pow(8, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));      // cost to go from lvl to lvl+1
+export const barCost = lvl => BAR_W2[lvl] ?? Math.round(40 * Math.pow(7, Math.min(lvl, 8) - 1) * Math.pow(5, Math.max(0, lvl - 8)));
+export const BAR_XP = [0, 1, 2, 5, 12, 28, 60, 120, 240, 420, 750, 1300, 2300, 4000, 9000, 18000, 36000];        // XP per pull-up, index = bar level
+export const repTime = lvl => Math.max(0.3, 1.05 - lvl * 0.05);               // seconds per pull-up
+export const PEN_NAMES = ['', 'Stick Pen', 'Picket Pen', 'Ranch Pen', 'Stone Pen', 'Iron Pen', 'Royal Pen', 'Crystal Pen', 'Cosmic Pen', 'Dragon Pen', 'Rainbow Pen', 'Omega Pen', 'Volcano Pen', 'Robo Pen', 'Portal Pen'];
+export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig', 'Chrome Rig', 'Golden Rig', 'Plasma Rig', 'Cosmic Rig', 'Lava Rig', 'Diamond Rig', 'Galaxy Rig', 'Rainbow Rig', 'Omega Rig', 'Thunder Rig', 'Dino Rig', 'Portal Rig'];
+export const xpNeed = level => Math.ceil(4 * Math.pow(1.2, Math.min(level, 45)) * Math.pow(1.1, Math.min(35, Math.max(0, level - 45))) * Math.pow(1.03, Math.max(0, level - 80))); // XP to go from level to level+1
+export const MAX_LEVEL = 160;
 export const speedFor = level => 12 + 1.1 * level;             // run speed, units / s
 export const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T','Qa','Qi','Sx','Sp']; let i = -1; while (n >= 1000 && i < 7) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 // Boss speed: at the recommended level you must dodge some slams; 2 levels higher you can get away without dodging.
 // t = seconds to run home at the recommended level. Longer runs meet more slams, so those bosses get less of an edge.
-BIOMES.forEach((b, i) => { if (!i) return; const d = i * ZONE_L + 54, t = d / speedFor(b.recLevel); const v = speedFor(b.recLevel), edge = Math.min(1, 1.6 - .162 * t + 2.2 * t / v) - Math.max(0, t - 21.8) * .75; b.bossSpeed = +(d / (t - edge)).toFixed(1); });
+BIOMES.forEach((b, i) => { if (!i) return; const v = speedFor(b.recLevel) * (b.world === 2 ? W2.carry : 1), d = -nestWorld(i).z - 2, t = d / v, edge = Math.min(1, 1.6 - .162 * t + 2.2 * t / v) - Math.max(0, t - 21.8) * .75; b.bossSpeed = +(d / (t - edge)).toFixed(1); });

@@ -1,5 +1,5 @@
 // DOM overlay UI. No three.js here. See createUI(h) at the bottom for the public surface.
-import { SETS, ALL, BIOMES, XMAS, FROST, MEME, LIMITED, RARITY, RARITIES, SET_OF, incomeOf, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
+import { SETS, ALL, BIOMES, XMAS, FROST, MEME, HERO, SPORT, MUSIC, LIMITED, LIMITED2, RARITY, RARITIES, SET_OF, incomeOf, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
 
 const INK = '#1f1a3d';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +20,7 @@ const ICON = {
 const egg = ([a, b]) => svg(`<path d="M16 2.500C10 2.500 5 12 5 19a11 11 0 0 0 22 0C27 12 22 2.500 16 2.500z" fill="${esc(a)}" ${L}/><g fill="${esc(b)}"><circle cx="12" cy="12" r="2.400"/><circle cx="20" cy="15.500" r="3"/><circle cx="11" cy="21" r="2.800"/><circle cx="18.500" cy="24" r="2"/><circle cx="18" cy="7.500" r="1.500"/></g><path d="M9 17c.4-3.500 1.600-6.500 3.400-9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>`);
 
 Object.assign(ICON, {
+  pad: svg(`<path d="M10 9h12c6 0 8 6 8 11s-4 7-7 3l-2-3H11l-2 3c-3 4-7 2-7-3S4 9 10 9z" fill="#fff" ${L}/><path d="M10 12v6M7 15h6" stroke="#ff5f8f" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="16.500" r="1.900" fill="#36b3ff"/><circle cx="24" cy="13.500" r="1.900" fill="#45d15a"/>`),
   bag: svg(`<path d="M10 12V9a6 6 0 0 1 12 0v3" fill="none" ${L}/><path d="M5 11h22l2 17H3z" fill="#fff" ${L}/><path d="M11 16c0 7 10 7 10 0" fill="none" stroke="#ff5f8f" stroke-width="3" stroke-linecap="round"/>`),
   check: svg(`<path d="m6 17 7 7L26 8" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="m6 17 7 7L26 8" fill="none" stroke="#5fe07a" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`),
   clock: svg(`<circle cx="16" cy="16" r="12.500" fill="#fff" ${L}/><path d="M16 9v7l5 3" fill="none" ${L}/>`),
@@ -28,7 +29,15 @@ Object.assign(ICON, {
 });
 // Shop art, by item id.
 const ITEM = {
-  xmas: egg(XMAS.egg), frost: egg(FROST.egg), meme: egg(MEME.egg),
+  xmas: egg(XMAS.egg), frost: egg(FROST.egg), meme: egg(MEME.egg), heroegg: egg(HERO.egg), sport: egg(SPORT.egg), music: egg(MUSIC.egg),
+  mystery2: svg(`<path d="M16 2.500C10 2.500 5 12 5 19a11 11 0 0 0 22 0C27 12 22 2.500 16 2.500z" fill="#1d1a2b" stroke="#b45cff" stroke-width="2.600"/><path d="M12 14c0-6 8.500-5.500 8.500-.5 0 3.500-4.300 3.300-4.300 6.500" fill="none" stroke="#d9a8ff" stroke-width="3.200" stroke-linecap="round"/><circle cx="16.200" cy="24.500" r="2" fill="#d9a8ff"/>`),
+  giant: svg(`<path d="M12 3h8v7l6 11a5 5 0 0 1-4.500 8h-11A5 5 0 0 1 6 21l6-11z" fill="#dff6ff" ${L}/><path d="M9 19h14l2 4a3 3 0 0 1-3 4.500H10A3 3 0 0 1 7 23z" fill="#45d15a"/><path d="M16 25v-7M13 20.500l3-3 3 3" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3h10" ${L}/>`),
+  party: svg(`<path d="M16 1v6" ${L}/><circle cx="16" cy="18" r="11" fill="#c9a6ff" ${L}/><path d="M6 14h20M5.500 20h21M12 8c-3 6-3 14 0 20M20 8c3 6 3 14 0 20" fill="none" stroke="${INK}" stroke-width="1.600"/><path d="M8 15h4v4H8z" fill="#ff5f8f"/><path d="M14 9h4v4h-4zM20 21h4v4h-4z" fill="#ffe14d"/><path d="M14 21h4v4h-4z" fill="#36e0ff"/>`),
+  fireworks: svg(`<g stroke-width="3" stroke-linecap="round"><path d="M16 11V3M16 21v8M11 16H3M21 16h8" stroke="#ff4545"/><path d="m12.500 12.500-5-5M19.500 19.500l5 5" stroke="#ffd02e"/><path d="m19.500 12.500 5-5M12.500 19.500l-5 5" stroke="#36b3ff"/></g><circle cx="16" cy="16" r="3" fill="#fff" ${L}/>`),
+  'trail-spark': svg(`<path d="M3 25c8 0 12-3 15-9" fill="none" stroke="#ffe27a" stroke-width="5" stroke-linecap="round"/><path d="m22 3 2.500 6.500L31 12l-6.500 2.500L22 21l-2.500-6.500L13 12l6.500-2.500z" fill="#ffd02e" ${L}/>`),
+  'trail-fire': svg(`<path d="M16 2c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 2 5 2-4 1-9 3-14z" fill="#ff6a1f" ${L}/><path d="M16 16c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z" fill="#ffe14d"/>`),
+  'trail-rainbow': svg(`<g fill="none" stroke-width="3.400"><path d="M4 26a12 12 0 0 1 24 0" stroke="#ff4545"/><path d="M7.400 26a8.600 8.600 0 0 1 17.200 0" stroke="#ffd02e"/><path d="M10.800 26a5.200 5.200 0 0 1 10.400 0" stroke="#36b3ff"/></g><path d="M2.300 26a13.700 13.700 0 0 1 27.400 0M12.500 26a3.500 3.500 0 0 1 7 0" fill="none" stroke="${INK}" stroke-width="1.800"/>`),
+  'trail-galaxy': svg(`<circle cx="16" cy="16" r="8" fill="#8f5cff" ${L}/><ellipse cx="16" cy="16" rx="14" ry="4.500" transform="rotate(-20 16 16)" fill="none" stroke="${INK}" stroke-width="5"/><ellipse cx="16" cy="16" rx="14" ry="4.500" transform="rotate(-20 16 16)" fill="none" stroke="#2ff0ff" stroke-width="2.200"/><circle cx="5" cy="6" r="1.800" fill="#ffd02e"/><circle cx="27" cy="26" r="1.800" fill="#ff8adf"/>`),
   mystery: svg(`<path d="M16 2.500C10 2.500 5 12 5 19a11 11 0 0 0 22 0C27 12 22 2.500 16 2.500z" fill="#8f5cff" ${L}/><path d="M12 14c0-6 8.500-5.500 8.500-.5 0 3.500-4.300 3.300-4.300 6.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/><circle cx="16.200" cy="24.500" r="2" fill="#fff"/>`),
   luck: svg(`<path d="M16 17c1 5 3 8 6 11" fill="none" stroke="#1f7a35" stroke-width="3.500" stroke-linecap="round"/><g fill="#45d15a" ${L}><circle cx="11" cy="9" r="5.500"/><circle cx="21" cy="9" r="5.500"/><circle cx="11" cy="18.500" r="5.500"/><circle cx="21" cy="18.500" r="5.500"/></g><circle cx="16" cy="13.800" r="4.500" fill="#45d15a"/><path d="m12 10 8 8M20 10l-8 8" stroke="#b8f5a8" stroke-width="1.800" stroke-linecap="round"/>`),
   refresh: svg(`<path d="M16 3a3 3 0 0 1 3 3c5 1.500 6.500 5.500 6.500 10 0 4 1.500 6 3 7.500h-25C5 22 6.500 20 6.500 16 6.500 11.500 8 7.500 13 6a3 3 0 0 1 3-3z" fill="#5b6cff" ${L}/><path d="M12.500 25a3.500 3.500 0 0 0 7 0z" fill="#ffd02e" ${L}/><path d="M18 11a5.500 5.500 0 1 0 3 7 4.800 4.800 0 0 1-3-7z" fill="#ffe27a"/>`),
@@ -82,7 +91,7 @@ export function createUI(h = {}) {
       </div>
     </div>
     <div class="where"><div class="pill zone" data-r="zone">Home</div><div class="pill timer" data-r="timer" hidden><i class="ic" data-r="timerI"></i><span>New eggs in <b data-r="timerT"></b></span></div><button class="btn green upd" data-a="update" data-r="upd" hidden>Update ready! Tap to get it</button></div>
-    <div class="side"><div class="btns"><button class="btn sq yellow" data-a="shop" aria-label="Shop" title="Shop">${ICON.bag}</button><button class="btn sq blue" data-a="book" data-r="bookBtn" aria-label="Animal index" title="Animal index">${ICON.book}<u data-r="foundN">0</u></button><button class="btn sq pink" data-a="mute" data-r="mute" aria-label="Sound" title="Sound">${ICON.sound}</button></div><div class="buffs" data-r="buffs"></div></div>
+    <div class="side"><div class="btns"><button class="btn sq yellow" data-a="shop" aria-label="Shop" title="Shop">${ICON.bag}</button><button class="btn sq violet" data-a="games" aria-label="Mini games" title="Mini games">${ICON.pad}</button><button class="btn sq blue" data-a="book" data-r="bookBtn" aria-label="Animal index" title="Animal index">${ICON.book}<u data-r="foundN">0</u></button><button class="btn sq pink" data-a="mute" data-r="mute" aria-label="Sound" title="Sound">${ICON.sound}</button></div><div class="buffs" data-r="buffs"></div></div>
     <div class="chase" data-r="chase" hidden><div class="chT"><b data-r="chB"></b><span data-r="chD"></span></div><div class="bar red"><i data-r="chM"></i></div><div class="chH"><i class="ic">${ICON.home}</i><b data-r="chS"></b></div></div>
   </div>
   <div class="banner" data-r="banner" hidden><b data-r="banT"></b><span data-r="banS"></span></div>
@@ -125,8 +134,8 @@ export function createUI(h = {}) {
           <button class="btn green claim" data-a="claim" data-r="claim"><span data-r="claimT"></span><i class="ic">${ICON.coin}</i><span data-r="claimR"></span></button></div>
         <div class="reset"><button class="btn ghost" data-a="reset" data-r="rs0">Reset save</button><div data-r="rs1" hidden><span>Erase all progress?</span><button class="btn red" data-a="resetYes">Yes, erase</button><button class="btn ghost" data-a="resetNo">Keep it</button></div></div></div></div></section>
     <section class="panel shop" data-r="pShop" role="dialog" aria-label="Shop" hidden>
-      <header><h2>Shop</h2>${PURSE}<button class="btn x" data-a="close" aria-label="Close">${ICON.x}</button></header>
-      <div class="body"><h3>Limited</h3><div class="wares" data-r="wLim"></div><h3>Eggs</h3><div class="wares" data-r="wEgg"></div><h3>Boosts</h3><div class="wares" data-r="wBoost"></div><h3>Hats</h3><div class="wares" data-r="wHat"></div></div></section>
+      <header><h2 data-r="shopT">Shop</h2>${PURSE}<button class="btn x" data-a="close" aria-label="Close">${ICON.x}</button></header>
+      <div class="body"><h3>Limited</h3><div class="wares" data-r="wLim"></div><h3>Eggs</h3><div class="wares" data-r="wEgg"></div><h3>Boosts</h3><div class="wares" data-r="wBoost"></div><h3>Hats</h3><div class="wares" data-r="wHat"></div><h3>Trails</h3><div class="wares" data-r="wTrail"></div></div></section>
   </div>
   <div class="hatch" data-r="hatch" hidden></div>
   <div class="caught" data-r="caught" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><polygon data-r="burst2" fill="${INK}"/><polygon data-r="burst" fill="#ffd02e"/></svg><div><b>CAUGHT!</b><span data-r="caughtT"></span></div></div>
@@ -186,7 +195,7 @@ export function createUI(h = {}) {
   const start = () => { if (started) return; started = true; root.classList.remove('on-title'); r.title.classList.add('bye'); setTimeout(() => r.title.remove(), reduced.matches ? 0 : 420); call('onStart'); };
   const resetAsk = on => { show(r.rs0, !on); show(r.rs1, on); };
   const acts = {
-    play: start, update: () => { if (!onUpdate) return; txt(r.upd, 'Updating...'); r.upd.disabled = true; onUpdate(); }, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), claim: () => call('onClaim', ALL[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
+    play: start, update: () => { if (!onUpdate) return; txt(r.upd, 'Updating...'); r.upd.disabled = true; onUpdate(); }, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), games: () => call('onGames'), claim: () => call('onClaim', ALL[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
     mute: () => { muted = !muted; paintMute(); call('onMute', muted); }, upPen: () => call('onUpgradePen'), upBar: () => call('onUpgradeBar'),
     reset: () => resetAsk(true), resetNo: () => resetAsk(false), resetYes: () => { resetAsk(false); openPanel(null); call('onReset'); },
   };
@@ -245,20 +254,23 @@ export function createUI(h = {}) {
   // ---------- index ----------
   let tab = 0;
   const TOTAL = ALL.reduce((n, b) => n + b.animals.length, 0), size = i => ALL[i].animals.length, noClaim = i => !!ALL[i].hidden;   // the last page is Limited, shown first
+  const worldOf = i => ALL[i].world || ([HERO, SPORT, MUSIC, LIMITED2].includes(ALL[i]) ? 2 : 1);
+  const place = (box, nodes) => { for (const w of [1, 2]) { box.append(el(`<div class="wHd w${w}">World ${w}</div>`)); const of = nodes.filter((n, i) => worldOf(i) === w); box.append(...of.filter(n => n.classList.contains('lim')), ...of.filter(n => !n.classList.contains('lim'))); } };
   const tabs = ALL.map((b, i) => {
-    const n = el(`<button class="tab"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span><i class="ic mark" hidden>${ICON.check}</i><u hidden>!</u></button>`); n._tab = i; if (b.hidden) { n.classList.add('lim'); r.tabs.prepend(n); } else r.tabs.append(n);
+    const n = el(`<button class="tab"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span><i class="ic mark" hidden>${ICON.check}</i><u hidden>!</u></button>`); n._tab = i; n.classList.toggle('lim', !!b.hidden);
     const o = { n, num: n.querySelector('span'), mark: n.querySelector('.mark'), bang: n.querySelector('u') }; ch(o.mark, 'hid', true); ch(o.bang, 'hid', true); return o;
-  });
+  }); place(r.tabs, tabs.map(o => o.n));
   const cells = RARITIES.map(k => {
     const n = el(`<div class="card slot"><div class="pic"></div><span class="rib">${RARITY[k].name}</span><b>???</b><div class="inc"></div><em hidden></em></div>`); rare(n, k); r.six.append(n);
     const o = { n, pic: n.querySelector('.pic'), rib: n.querySelector('.rib'), name: n.querySelector('b'), inc: n.querySelector('.inc'), cn: n.querySelector('em') }; ch(o.cn, 'hid', true); return o;
   });
   // The always-visible list at the left: every world in order, then the shop eggs. A click opens that page.
   const worlds = ALL.map((b, i) => {
-    const n = el(`<button class="wRow"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span></button>`); n.addEventListener('click', () => { tab = i; if (panel === 'index') paintIndex(); else openPanel('index'); n.blur(); }); if (b.hidden) { n.classList.add('lim'); r.wRows.prepend(n); } else r.wRows.append(n); return { n, num: n.querySelector('span') };
-  });
+    const n = el(`<button class="wRow"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span></button>`); n.addEventListener('click', () => { tab = i; if (panel === 'index') paintIndex(); else openPanel('index'); n.blur(); }); n.classList.toggle('lim', !!b.hidden); return { n, num: n.querySelector('span') };
+  }); place(r.wRows, worlds.map(o => o.n));
   function paintWorlds() {
-    let sum = 0; worlds.forEach((o, i) => { const k = have(i), full = k >= size(i) && !noClaim(i), done = claimed(i) || (noClaim(i) && k >= size(i)), here = i < BIOMES.length && S?.zoneName === ALL[i].name; sum += k; txt(o.num, done ? 'Done' : full ? 'Claim' : `${k}/${size(i)}`); cls(o.n, 'ready', full && !done); cls(o.n, 'done', done);
+    let sum = 0; if (ch(r.wRows, 'world', S?.world || 1)) { r.wRows.dataset.world = S?.world || 1; r.wRows.scrollTop = 0; tab = ALL.findIndex((b, i) => worldOf(i) === (S?.world || 1)); worlds.forEach((o, i) => { o.n.hidden = worldOf(i) !== (S?.world || 1); }); }
+    worlds.forEach((o, i) => { const k = have(i), full = k >= size(i) && !noClaim(i), done = claimed(i) || (noClaim(i) && k >= size(i)), here = i < BIOMES.length && S?.zoneName === ALL[i].name; sum += k; txt(o.num, done ? 'Done' : full ? 'Claim' : `${k}/${size(i)}`); cls(o.n, 'ready', full && !done); cls(o.n, 'done', done);
       if (ch(o.n, 'here', here)) { o.n.classList.toggle('here', here); if (here) r.wRows.scrollTop = o.n.offsetTop - r.wRows.clientHeight / 2; } });
     txt(r.wN, `${sum}/${TOTAL}`);
   }
@@ -285,23 +297,26 @@ export function createUI(h = {}) {
 
   // ---------- shop ----------
   const wares = new Map();
-  const EGG_SET = { xmas: XMAS, frost: FROST, meme: MEME };
+  const EGG_SET = { xmas: XMAS, frost: FROST, meme: MEME, heroegg: HERO, sport: SPORT, music: MUSIC };
   const leaves = s => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : clock(s);
+  const pictured = it => it.kind === 'hat' && !ITEM[it.id], wearable = it => it.kind === 'hat' || it.kind === 'trail';
   function ware(it) {
-    const set = EGG_SET[it.id], hero = !!it.limited, big = !!set || hero, box = hero ? r.wLim : { egg: r.wEgg, hat: r.wHat }[it.kind] || r.wBoost;
+    const set = EGG_SET[it.id], hero = !!it.limited, big = !!set || hero, box = hero ? r.wLim : { egg: r.wEgg, hat: r.wHat, trail: r.wTrail }[it.kind] || r.wBoost;
     const odds = set ? `<div class="odds">${set.animals.map(a => `<div data-rar="${a.rarity}" style="--rc:${RARITY[a.rarity].color}"><div class="pic"></div><span class="rib">${RARITY[a.rarity].name}</span><b>${RARITY[a.rarity].weight}%</b></div>`).join('')}</div>` : '';
-    const n = el(`<div class="ware${big ? ' big' : ''}${hero ? ' hero' : ''} ${it.id}"><i class="art${hero ? ' pic' : ''}">${ITEM[it.id] || ICON.bag}</i><div class="wTxt">${it.tag ? `<u class="tag">${esc(it.tag)}</u>` : ''}<b>${esc(it.name)}</b><p>${esc(it.desc)}</p>${it.stock ? '<div class="stock">' + (it.earns ? `<span class="sE">+${fmt(it.earns)}/s</span>` : '') + '<span class="sN"></span><span class="sT" hidden></span></div>' : ''}</div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
-    const q = s => n.querySelector(s), o = { n, it, btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small'), live: q('.live'), sN: q('.sN'), sT: q('.sT'), hero: hero ? q('.art') : null, odds: [...n.querySelectorAll('.odds .pic')] };
+    const n = el(`<div class="ware${big ? ' big' : ''}${hero ? ' hero' : ''} ${it.id}"><i class="art${hero || pictured(it) ? ' pic' : ''}">${ITEM[it.id] || ICON.bag}</i><div class="wTxt">${it.tag ? `<u class="tag">${esc(it.tag)}</u>` : ''}<b>${esc(it.name)}</b><p>${esc(it.desc)}</p>${it.stock ? '<div class="stock">' + (it.earns ? `<span class="sE">+${fmt(it.earns)}/s</span>` : '') + '<span class="sN"></span><span class="sT" hidden></span></div>' : ''}</div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
+    const q = s => n.querySelector(s), o = { n, it, btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small'), live: q('.live'), sN: q('.sN'), sT: q('.sT'), hero: hero || pictured(it) ? q('.art') : null, odds: [...n.querySelectorAll('.odds .pic')] };
     ch(o.why, 'hid', true); ch(o.live, 'hid', true); o.btn._item = o; box.append(n); wares.set(it.id, o); return o;
   }
-  function wareClick(o) { const it = o.it; if (it.kind === 'hat' && it.owned) call('onEquip', it.equipped ? null : it.id); else { call('onBuy', it.id); pop(o.n, [{ transform: 'scale(1.04)' }, { transform: 'none' }], 180); } }
+  function wareClick(o) { const it = o.it; if (wearable(it) && it.owned) call('onEquip', it.id, !it.equipped); else { call('onBuy', it.id); pop(o.n, [{ transform: 'scale(1.04)' }, { transform: 'none' }], 180); } }
+  let shopWorld = 0;
   function paintShop() {
+    if (S && shopWorld !== S.world) { shopWorld = S.world; for (const o of wares.values()) o.n.remove(); wares.clear(); txt(r.shopT, shopWorld === 2 ? 'World 2 Shop' : 'Shop'); cls(r.pShop, 'two', shopWorld === 2); }
     if (S?.shop) for (const [id, o] of wares) if (!S.shop.some(it => it.id === id)) { o.n.remove(); wares.delete(id); }
     for (const it of S?.shop || []) {
       const o = wares.get(it.id) || ware(it); o.it = it;
       if (o.sN) { txt(o.sN, `Stock ${it.left}/${it.stock}`); cls(o.sN, 'out', !it.left); show(o.sT, it.until > 0); if (it.until > 0) txt(o.sT, `Leaves in ${leaves(it.until)}`); }
-      if (o.hero) pic(o.hero, it.id, LIMITED.egg);
-      const mine = it.kind === 'hat' && it.owned, short = mine ? 0 : it.price - S.coins, on = it.active || 0;
+      if (o.hero) pic(o.hero, it.id, (shopWorld === 2 ? LIMITED2 : LIMITED).egg);
+      const mine = wearable(it) && it.owned, short = mine ? 0 : it.price - S.coins, on = it.active || 0;
       dis(o.btn, !mine && (!!it.blocked || short > 0)); show(o.coin, !mine); txt(o.lab, mine ? (it.equipped ? 'Take off' : 'Wear') : fmt(it.price)); cls(o.btn, 'blue', mine); cls(o.btn, 'green', !mine);
       const say = mine ? `${it.equipped ? 'Take off' : 'Wear'} ${it.name}` : `Buy ${it.name} for ${fmt(it.price)} coins`; if (ch(o.btn, 'al', say)) o.btn.setAttribute('aria-label', say);
       const why = mine ? '' : it.blocked || (short > 0 ? `Need ${fmt(Math.ceil(short))} more` : ''); show(o.why, !!why); txt(o.why, why);
@@ -335,7 +350,7 @@ export function createUI(h = {}) {
   // ---------- active boosts ----------
   const buffs = new Map();
   function paintBuffs() {
-    const live = {}; for (const it of S.shop || []) if (it.kind === 'boost' && it.active) live[it.id] = it.active; if (S.shield) live.shield = -1;
+    const live = {}; for (const it of S.shop || []) if (it.kind === 'boost' && it.active) live[it.id] = it.active; for (const k in S.boosts || {}) if (S.boosts[k] > 0) live[k] = S.boosts[k]; if (S.shield) live.shield = -1;
     for (const id in live) { let o = buffs.get(id); if (!o) { const n = el(`<div class="buff"><i class="ic">${ITEM[id] || ICON.bolt}</i><b></b></div>`); n.title = S.shop?.find(i => i.id === id)?.name || ''; r.buffs.append(n); buffs.set(id, o = { n, t: n.querySelector('b') }); } txt(o.t, live[id] > 0 ? clock(live[id]) : ''); }
     for (const [id, o] of buffs) if (!live[id]) { o.n.remove(); buffs.delete(id); }
   }

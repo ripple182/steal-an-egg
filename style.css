@@ -270,3 +270,13 @@ kbd { display: inline-block; min-width: 30px; padding: 5px 9px 6px; text-align: 
 }
 /* the update button is never covered by egg news */
 .hud:has(.upd:not([hidden])) ~ .announce { translate: -50% 62px; }
+
+/* ---- World 2 ---- */
+.wHd { font: 400 15px/1 var(--num); color: #fff; background: #4fae3d; padding: 7px 12px 8px; border-bottom: 2.500px solid var(--ink); flex: none; } .wHd.w2 { background: #8f45e8; } .tabs .wHd { border: 2.500px solid var(--ink); border-radius: 10px; margin: 4px 0 2px; }
+.wRows[data-world="1"] .w2, .wRows[data-world="2"] .w1 { display: none; }
+.btn.violet { background: #a55cff; }
+h3:has(+ .wares:empty) { display: none; }
+.panel.shop.two header { background: #7d35d9; }
+.ware.buffpepper.big { background: repeating-linear-gradient(115deg, #ff7a1f 0 60px, #e0242f 60px 120px); border-width: 5px; border-color: #ffd23c; box-shadow: 0 0 0 3px var(--ink), 0 0 30px #ffb01f; } .ware.krampus.big { background: linear-gradient(115deg, #5a1220 0 55%, #1f6b3a 55% 100%); } .ware.robosnowman.big { background: linear-gradient(115deg, #7fd4ff 0 50%, #46536e 50% 100%); }
+.ware .art.pic:not(.hero .art) img { width: 100%; height: 100%; object-fit: contain; }
+.ware.heroegg.big { background: linear-gradient(115deg, #e8303f 0 55%, #2f6fe0 55% 100%); } .ware.sport.big { background: linear-gradient(115deg, #2c8f47 0 55%, #ff8a1f 55% 100%); } .ware.music.big { background: linear-gradient(115deg, #7b3df0 0 55%, #ff3fb0 55% 100%); }
