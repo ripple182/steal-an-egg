@@ -105,8 +105,12 @@ export const FROST = { id: 'frostshop', name: 'Frost Egg', ground: '#5cc8ff', ac
 // The shop's Meme egg: six goofy meme animals. Limited stock.
 export const MEME = { id: 'memeshop', name: 'Meme Egg', ground: '#ffd23c', accent: '#ff4fa3', egg: ['#ffe14d', '#ff4fa3'], income: 25, shop: true,
   animals: six(['wowdoge', 'Wow Doge'], ['bananacat', 'Banana Cat'], ['chillcapy', 'Chill Capybara'], ['stonksbull', 'Golden Stonks Bull'], ['staringhamster', 'Cursed Staring Hamster'], ['gigagorilla', 'Omega Giga Gorilla']) };
-// Limited-time shop characters. They live in the pen and earn, but have no index page.
-export const LIMITED = { id: 'limited', name: 'Limited edition', egg: ['#3a3f4a', '#ffd23c'], income: 5, hidden: true, animals: [{ id: 'bigrock', name: 'Big Rock', rarity: 'omega' }] };
+// The shop's limited characters, best first. Each has its own income and price. Their index page has no claim.
+export const LIMITED = { id: 'limited', name: 'Limited', ground: '#ffd23c', accent: '#1d1a2b', egg: ['#ffd23c', '#1d1a2b'], income: 0, hidden: true, animals: [
+  { id: 'pepper', name: 'Pepper', rarity: 'omega', income: 1e15, price: 15e12 },
+  { id: 'skibidi', name: 'Skibidi Toilet', rarity: 'omega', income: 2e9, price: 20e9 },
+  { id: 'bigrock', name: 'Big Rock', rarity: 'omega', income: 500e6, price: 50e6 },
+  { id: 'johnpork', name: 'John Pork', rarity: 'omega', income: 20e6, price: 35e6 }] };
 export const SETS = [...BIOMES, XMAS, FROST, MEME];                   // everything that has an index page
 export const ALL = [...SETS, LIMITED];                               // everything that can be in the pen
 export const SET_OF = {}; ALL.forEach((s, i) => s.animals.forEach(a => { SET_OF[a.id] = i; }));
@@ -116,7 +120,10 @@ export const CYCLE = 240, NIGHT = 24;                          // eggs refresh e
 const scaled = (base, secs) => c => { const v = Math.max(base, c.income * secs), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.ceil(v / p) * p; };
 export const SHOP = [
   // stock = how many can be bought (kept per save); until = when it leaves the shop
-  { id: 'bigrock', kind: 'egg', name: 'Big Rock', desc: 'The eyebrow meme himself. Only here for 2 days!', price: () => 25000, stock: 500, until: Date.parse('2026-12-27T12:00:00-05:00') },
+  { id: 'pepper', kind: 'egg', tag: 'Best in whole game', name: 'Pepper', desc: 'The bravest Dalmatian firefighter ever', stock: 500 },
+  { id: 'skibidi', kind: 'egg', name: 'Skibidi Toilet', desc: 'He sings. He flushes. He gets rich.', stock: 500 },
+  { id: 'bigrock', kind: 'egg', name: 'Big Rock', desc: 'The eyebrow meme himself. Only here for 2 days!', stock: 500, until: Date.parse('2026-12-27T12:00:00-05:00') },
+  { id: 'johnpork', kind: 'egg', name: 'John Pork', desc: 'John Pork is calling. Pick up!', stock: 500 },
   { id: 'meme', kind: 'egg', name: 'Meme Egg', desc: 'Six meme animals you can only get here', price: () => 10000, stock: 500 },
   { id: 'xmas', kind: 'egg', name: 'Christmas Egg', desc: 'Six silly Christmas animals you can only get here', price: () => 500 },
   { id: 'frost', kind: 'egg', name: 'Frost Egg', desc: 'Six icy animals you can only get here', price: () => 500 },
@@ -132,10 +139,13 @@ export const SHOP = [
   { id: 'hat-crown', kind: 'hat', name: 'Royal Crown', desc: 'For egg royalty', price: () => 500000 },
   { id: 'hat-halo', kind: 'hat', name: 'Omega Halo', desc: 'The rarest thing you can wear', price: () => 25000000 },
 ];
+for (const it of SHOP) { const a = LIMITED.animals.find(q => q.id === it.id); if (a) { it.limited = true; it.price = () => a.price; it.earns = a.income; } }
 export const biomeZ = i => -i * ZONE_L;                       // world z of biome i's home-side edge
 export const nestWorld = i => ({ x: BIOMES[i].nest.x, z: biomeZ(i) + BIOMES[i].nest.z });
 export const animalIncome = (biomeIdx, rarity) => Math.round(ALL[biomeIdx].income * RARITY[rarity].mult);
-export const sellPrice = (biomeIdx, rarity) => animalIncome(biomeIdx, rarity) * 10;
+// Income and sale value of one animal (a = its entry in a set). Limited characters sell for half their price.
+export const incomeOf = (setIdx, a) => a.income ?? animalIncome(setIdx, a.rarity);
+export const sellPrice = (setIdx, a) => a.price ? a.price / 2 : animalIncome(setIdx, a.rarity) * 10;
 
 export const MAX_PEN = 11, MAX_BAR = 13;                      // levels run from 1
 export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...24 (eggs + animals)
@@ -150,7 +160,7 @@ export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig
 export const xpNeed = level => Math.ceil(4 * Math.pow(1.2, Math.min(level, 45)) * Math.pow(1.1, Math.max(0, level - 45))); // XP to go from level to level+1
 export const MAX_LEVEL = 80;
 export const speedFor = level => 12 + 1.1 * level;             // run speed, units / s
-export const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T']; let i = -1; while (n >= 1000 && i < 3) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
+export const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T','Qa','Qi','Sx','Sp']; let i = -1; while (n >= 1000 && i < 7) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 // Boss speed: at the recommended level you must dodge some slams; 2 levels higher you can get away without dodging.
 // t = seconds to run home at the recommended level. Longer runs meet more slams, so those bosses get less of an edge.
 BIOMES.forEach((b, i) => { if (!i) return; const d = i * ZONE_L + 54, t = d / speedFor(b.recLevel); const v = speedFor(b.recLevel), edge = Math.min(1, 1.6 - .162 * t + 2.2 * t / v) - Math.max(0, t - 21.8) * .75; b.bossSpeed = +(d / (t - edge)).toFixed(1); });

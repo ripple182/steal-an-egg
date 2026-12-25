@@ -1,5 +1,5 @@
 // DOM overlay UI. No three.js here. See createUI(h) at the bottom for the public surface.
-import { SETS, ALL, BIOMES, XMAS, FROST, MEME, LIMITED, RARITY, RARITIES, SET_OF, animalIncome, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
+import { SETS, ALL, BIOMES, XMAS, FROST, MEME, LIMITED, RARITY, RARITIES, SET_OF, incomeOf, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
 
 const INK = '#1f1a3d';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +46,7 @@ const biomeOf = v => ALL[v] || ALL.find(b => b.id === v || b.name === v) || ALL[
 const tierOf = k => Math.max(0, RARITIES.indexOf(k));
 const clock = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 // Full digits, so a running total visibly ticks; very large totals keep extra decimals instead.
-const long = n => { n = Math.max(0, Math.floor(n)); if (n < 1e9) return n.toLocaleString('en-US'); const big = n >= 1e12; return (n / (big ? 1e12 : 1e9)).toFixed(5) + (big ? 'T' : 'B'); };
+const long = n => { n = Math.max(0, Math.floor(n)); if (n < 1e9) return n.toLocaleString('en-US'); const k = Math.min(5, Math.floor(Math.log10(n) / 3) - 3), v = n / Math.pow(1000, k + 3); return v.toFixed(v < 1000 ? 5 : 0) + ['B', 'T', 'Qa', 'Qi', 'Sx', 'Sp'][k]; };
 
 // Cached setters, so nothing touches the DOM unless a value changed.
 const C = Symbol('cache');
@@ -126,7 +126,7 @@ export function createUI(h = {}) {
         <div class="reset"><button class="btn ghost" data-a="reset" data-r="rs0">Reset save</button><div data-r="rs1" hidden><span>Erase all progress?</span><button class="btn red" data-a="resetYes">Yes, erase</button><button class="btn ghost" data-a="resetNo">Keep it</button></div></div></div></div></section>
     <section class="panel shop" data-r="pShop" role="dialog" aria-label="Shop" hidden>
       <header><h2>Shop</h2>${PURSE}<button class="btn x" data-a="close" aria-label="Close">${ICON.x}</button></header>
-      <div class="body"><h3>Eggs</h3><div class="wares" data-r="wEgg"></div><h3>Boosts</h3><div class="wares" data-r="wBoost"></div><h3>Hats</h3><div class="wares" data-r="wHat"></div></div></section>
+      <div class="body"><h3>Limited</h3><div class="wares" data-r="wLim"></div><h3>Eggs</h3><div class="wares" data-r="wEgg"></div><h3>Boosts</h3><div class="wares" data-r="wBoost"></div><h3>Hats</h3><div class="wares" data-r="wHat"></div></div></section>
   </div>
   <div class="hatch" data-r="hatch" hidden></div>
   <div class="caught" data-r="caught" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><polygon data-r="burst2" fill="${INK}"/><polygon data-r="burst" fill="#ffd02e"/></svg><div><b>CAUGHT!</b><span data-r="caughtT"></span></div></div>
@@ -186,7 +186,7 @@ export function createUI(h = {}) {
   const start = () => { if (started) return; started = true; root.classList.remove('on-title'); r.title.classList.add('bye'); setTimeout(() => r.title.remove(), reduced.matches ? 0 : 420); call('onStart'); };
   const resetAsk = on => { show(r.rs0, !on); show(r.rs1, on); };
   const acts = {
-    play: start, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), claim: () => call('onClaim', SETS[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
+    play: start, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), claim: () => call('onClaim', ALL[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
     mute: () => { muted = !muted; paintMute(); call('onMute', muted); }, upPen: () => call('onUpgradePen'), upBar: () => call('onUpgradeBar'),
     reset: () => resetAsk(true), resetNo: () => resetAsk(false), resetYes: () => { resetAsk(false); openPanel(null); call('onReset'); },
   };
@@ -244,40 +244,41 @@ export function createUI(h = {}) {
 
   // ---------- index ----------
   let tab = 0;
-  const tabs = SETS.map((b, i) => {
-    const n = el(`<button class="tab"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span><i class="ic mark" hidden>${ICON.check}</i><u hidden>!</u></button>`); n._tab = i; r.tabs.append(n);
+  const TOTAL = ALL.reduce((n, b) => n + b.animals.length, 0), size = i => ALL[i].animals.length, noClaim = i => !!ALL[i].hidden;   // the last page is Limited, shown first
+  const tabs = ALL.map((b, i) => {
+    const n = el(`<button class="tab"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span><i class="ic mark" hidden>${ICON.check}</i><u hidden>!</u></button>`); n._tab = i; if (b.hidden) { n.classList.add('lim'); r.tabs.prepend(n); } else r.tabs.append(n);
     const o = { n, num: n.querySelector('span'), mark: n.querySelector('.mark'), bang: n.querySelector('u') }; ch(o.mark, 'hid', true); ch(o.bang, 'hid', true); return o;
   });
   const cells = RARITIES.map(k => {
     const n = el(`<div class="card slot"><div class="pic"></div><span class="rib">${RARITY[k].name}</span><b>???</b><div class="inc"></div><em hidden></em></div>`); rare(n, k); r.six.append(n);
-    const o = { n, pic: n.querySelector('.pic'), name: n.querySelector('b'), inc: n.querySelector('.inc'), cn: n.querySelector('em') }; ch(o.cn, 'hid', true); return o;
+    const o = { n, pic: n.querySelector('.pic'), rib: n.querySelector('.rib'), name: n.querySelector('b'), inc: n.querySelector('.inc'), cn: n.querySelector('em') }; ch(o.cn, 'hid', true); return o;
   });
   // The always-visible list at the left: every world in order, then the shop eggs. A click opens that page.
-  const worlds = SETS.map((b, i) => {
-    const n = el(`<button class="wRow"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span></button>`); n.addEventListener('click', () => { tab = i; if (panel === 'index') paintIndex(); else openPanel('index'); n.blur(); }); r.wRows.append(n); return { n, num: n.querySelector('span') };
+  const worlds = ALL.map((b, i) => {
+    const n = el(`<button class="wRow"><i class="ic">${egg(b.egg)}</i><b>${esc(b.name)}</b><span></span></button>`); n.addEventListener('click', () => { tab = i; if (panel === 'index') paintIndex(); else openPanel('index'); n.blur(); }); if (b.hidden) { n.classList.add('lim'); r.wRows.prepend(n); } else r.wRows.append(n); return { n, num: n.querySelector('span') };
   });
   function paintWorlds() {
-    let sum = 0; worlds.forEach((o, i) => { const k = have(i), full = k >= RARITIES.length, done = claimed(i), here = i < BIOMES.length && S?.zoneName === SETS[i].name; sum += k; txt(o.num, done ? 'Done' : full ? 'Claim' : `${k}/${RARITIES.length}`); cls(o.n, 'ready', full && !done); cls(o.n, 'done', done);
+    let sum = 0; worlds.forEach((o, i) => { const k = have(i), full = k >= size(i) && !noClaim(i), done = claimed(i) || (noClaim(i) && k >= size(i)), here = i < BIOMES.length && S?.zoneName === ALL[i].name; sum += k; txt(o.num, done ? 'Done' : full ? 'Claim' : `${k}/${size(i)}`); cls(o.n, 'ready', full && !done); cls(o.n, 'done', done);
       if (ch(o.n, 'here', here)) { o.n.classList.toggle('here', here); if (here) r.wRows.scrollTop = o.n.offsetTop - r.wRows.clientHeight / 2; } });
-    txt(r.wN, `${sum}/${SETS.length * RARITIES.length}`);
+    txt(r.wN, `${sum}/${TOTAL}`);
   }
-  const have = i => SETS[i].animals.reduce((n, a) => n + (S?.found?.[a.id] ? 1 : 0), 0);
-  const claimed = i => !!S?.claimed?.[SETS[i].id];
+  const have = i => ALL[i].animals.reduce((n, a) => n + (S?.found?.[a.id] ? 1 : 0), 0);
+  const claimed = i => !!S?.claimed?.[ALL[i].id];
   function paintBadge() {
-    let n = 0, ready = false; SETS.forEach((b, i) => { const k = have(i); n += k; if (k >= b.animals.length && !claimed(i)) ready = true; });
+    let n = 0, ready = false; ALL.forEach((b, i) => { const k = have(i); n += k; if (k >= b.animals.length && !claimed(i) && !noClaim(i)) ready = true; });
     txt(r.foundN, ready ? '!' : n); cls(r.bookBtn, 'ready', ready); if (ch(r.bookBtn, 'al', ready)) r.bookBtn.setAttribute('aria-label', ready ? 'Animal index: a reward is ready' : 'Animal index');
     return n;
   }
   function paintIndex() {
-    txt(r.idxN, `${paintBadge()}/${SETS.length * RARITIES.length}`);
+    txt(r.idxN, `${paintBadge()}/${TOTAL}`);
     tabs.forEach((o, i) => {
-      const k = have(i), full = k >= RARITIES.length, on = i === tab; txt(o.num, `${k}/${RARITIES.length}`); show(o.mark, claimed(i)); show(o.num, !claimed(i)); show(o.bang, full && !claimed(i)); cls(o.n, 'on', on);
+      const k = have(i), full = k >= size(i) && !noClaim(i), on = i === tab; txt(o.num, `${k}/${size(i)}`); show(o.mark, claimed(i)); show(o.num, !claimed(i)); show(o.bang, full && !claimed(i)); cls(o.n, 'on', on);
       if (ch(o.n, 'cur', on)) { if (on) { o.n.setAttribute('aria-current', 'true'); o.n.scrollIntoView({ block: 'nearest', inline: 'center' }); } else o.n.removeAttribute('aria-current'); }
     });
-    const b = SETS[tab], k = have(tab), full = k >= RARITIES.length, done = claimed(tab), f = S?.found || {};
-    txt(r.pgN, b.name); txt(r.pgB, b.shop ? 'Only from the shop' : `Guarded by ${b.bossName}`);
-    cells.forEach((o, i) => { const a = b.animals[i], c = f[a.id] || 0; cls(o.n, 'got', c > 0); pic(o.pic, a.id, b.egg); txt(o.name, c ? a.name : '???'); txt(o.inc, `+${fmt(animalIncome(tab, a.rarity))}/s`); show(o.cn, c > 0); txt(o.cn, `x${fmt(c)}`); });
-    css(r.pgF, 'width', Math.round(k / RARITIES.length * 100) + '%'); txt(r.pgL, `${k} of ${RARITIES.length} found`);
+    const b = ALL[tab], lim = !!b.hidden, count = size(tab), k = have(tab), full = k >= count, done = claimed(tab), f = S?.found || {};
+    txt(r.pgN, b.name); cls(r.six, 'lim', lim); cls(r.goal, 'lim', lim); show(r.claim, !lim); txt(r.pgB, lim ? 'Limited stock, only in the shop' : b.shop ? 'Only from the shop' : `Guarded by ${b.bossName}`);
+    cells.forEach((o, i) => { const a = b.animals[i]; show(o.n, !!a); if (!a) return; const c = f[a.id] || 0; rare(o.n, a.rarity); txt(o.rib, lim ? 'Limited' : RARITY[a.rarity].name); cls(o.n, 'got', c > 0); pic(o.pic, a.id, b.egg); txt(o.name, c ? a.name : '???'); txt(o.inc, `+${fmt(incomeOf(tab, a))}/s`); show(o.cn, c > 0); txt(o.cn, `x${fmt(c)}`); });
+    css(r.pgF, 'width', Math.round(k / count * 100) + '%'); txt(r.pgL, `${k} of ${count} found`);
     dis(r.claim, !full || done); cls(r.claim, 'ready', full && !done); cls(r.claim, 'done', done);
     txt(r.claimT, done ? 'Claimed' : full ? 'Claim' : 'Find all 6'); txt(r.claimR, fmt(claimReward(tab)));
   }
@@ -287,9 +288,9 @@ export function createUI(h = {}) {
   const EGG_SET = { xmas: XMAS, frost: FROST, meme: MEME };
   const leaves = s => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : clock(s);
   function ware(it) {
-    const set = EGG_SET[it.id], hero = it.id === 'bigrock', big = !!set || hero, box = { egg: r.wEgg, hat: r.wHat }[it.kind] || r.wBoost;
+    const set = EGG_SET[it.id], hero = !!it.limited, big = !!set || hero, box = hero ? r.wLim : { egg: r.wEgg, hat: r.wHat }[it.kind] || r.wBoost;
     const odds = set ? `<div class="odds">${set.animals.map(a => `<div data-rar="${a.rarity}" style="--rc:${RARITY[a.rarity].color}"><div class="pic"></div><span class="rib">${RARITY[a.rarity].name}</span><b>${RARITY[a.rarity].weight}%</b></div>`).join('')}</div>` : '';
-    const n = el(`<div class="ware${big ? ' big' : ''} ${it.id}"><i class="art${hero ? ' pic' : ''}">${ITEM[it.id] || ICON.bag}</i><div class="wTxt"><b>${esc(it.name)}</b><p>${esc(it.desc)}</p>${it.stock ? '<div class="stock"><span class="sN"></span><span class="sT" hidden></span></div>' : ''}</div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
+    const n = el(`<div class="ware${big ? ' big' : ''}${hero ? ' hero' : ''} ${it.id}"><i class="art${hero ? ' pic' : ''}">${ITEM[it.id] || ICON.bag}</i><div class="wTxt">${it.tag ? `<u class="tag">${esc(it.tag)}</u>` : ''}<b>${esc(it.name)}</b><p>${esc(it.desc)}</p>${it.stock ? '<div class="stock">' + (it.earns ? `<span class="sE">+${fmt(it.earns)}/s</span>` : '') + '<span class="sN"></span><span class="sT" hidden></span></div>' : ''}</div>${odds}<div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div><em class="live" hidden></em></div>`);
     const q = s => n.querySelector(s), o = { n, it, btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small'), live: q('.live'), sN: q('.sN'), sT: q('.sT'), hero: hero ? q('.art') : null, odds: [...n.querySelectorAll('.odds .pic')] };
     ch(o.why, 'hid', true); ch(o.live, 'hid', true); o.btn._item = o; box.append(n); wares.set(it.id, o); return o;
   }
@@ -299,7 +300,7 @@ export function createUI(h = {}) {
     for (const it of S?.shop || []) {
       const o = wares.get(it.id) || ware(it); o.it = it;
       if (o.sN) { txt(o.sN, `Stock ${it.left}/${it.stock}`); cls(o.sN, 'out', !it.left); show(o.sT, it.until > 0); if (it.until > 0) txt(o.sT, `Leaves in ${leaves(it.until)}`); }
-      if (o.hero) pic(o.hero, 'bigrock', LIMITED.egg);
+      if (o.hero) pic(o.hero, it.id, LIMITED.egg);
       const mine = it.kind === 'hat' && it.owned, short = mine ? 0 : it.price - S.coins, on = it.active || 0;
       dis(o.btn, !mine && (!!it.blocked || short > 0)); show(o.coin, !mine); txt(o.lab, mine ? (it.equipped ? 'Take off' : 'Wear') : fmt(it.price)); cls(o.btn, 'blue', mine); cls(o.btn, 'green', !mine);
       const say = mine ? `${it.equipped ? 'Take off' : 'Wear'} ${it.name}` : `Buy ${it.name} for ${fmt(it.price)} coins`; if (ch(o.btn, 'al', say)) o.btn.setAttribute('aria-label', say);

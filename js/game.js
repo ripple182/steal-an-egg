@@ -31,6 +31,7 @@ import arcade from './biomes/arcade.js';
 import waste from './biomes/waste.js';
 import { FROSTS } from './frost.js';
 import { MEMES } from './memes.js';
+import { LIMITEDS } from './limited.js';
 import { buildShop, buildHat } from './shop.js';
 const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea, garden, swamp, garage, arcade, waste }, { BIOMES, ALL: SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
 // The omega of every biome is that biome's boss, shrunk to pet size.
@@ -39,7 +40,7 @@ function bossPet(i) {
   let c = Math.random() * 9; for (let k = 0; k < 60; k++) b.update(1 / 30, c += 1 / 30, 'return', 1);   // get up from the sleeping pose
   return { group: g, update(dt, t, moving) { const d = dt * (moving ? 1 : .3); b.update(d, c += d, 'return', 1); gems.forEach((m, k) => { const a = t * 1.3 + k * Math.PI / 2; m.position.set(Math.cos(a) * 1.75, 1.7 + Math.sin(t * 2 + k * 2) * .6, Math.sin(a) * 1.75); m.rotation.y = t * 2; }); } };
 }
-const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || MEMES[id] || PACKS[i].animals[id])(); };
+const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || MEMES[id] || LIMITEDS[id] || PACKS[i].animals[id])(); };
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KEY = 'steal-an-egg-v1', isTouch = matchMedia('(pointer: coarse)').matches;
 
@@ -126,9 +127,9 @@ function addLive(s) {
   L.g.position.set(L.x, 0, L.z); scene.add(L.g); live.set(s.uid, L);
 }
 S.slots.forEach(addLive);
-const income = () => S.slots.reduce((n, s) => n + (s.left > 0 ? 0 : D.animalIncome(s.b, animalOf(s).rarity)), 0);
+const income = () => S.slots.reduce((n, s) => n + (s.left > 0 ? 0 : D.incomeOf(s.b, animalOf(s))), 0);
 function setCarry(c) { if (P.carry) P.m.hold.remove(P.carry.mesh); P.carry = c; if (c) { c.mesh.position.set(0, 0, 0); c.mesh.rotation.set(0, 0, 0); P.m.hold.add(c.mesh); } }
-function addEgg(b, rarity) { const a = SETS[b].animals.find(q => q.rarity === rarity), s = { uid: S.uid++, b, a: a.id, left: RARITY[rarity].hatch }; S.slots.push(s); addLive(s); const L = live.get(s.uid); fx.sparkle(V(L.x, 1.4, L.z), RARITY[rarity].color); audio.play('place'); save(); }
+function addEgg(b, rarity, id) { const a = SETS[b].animals.find(q => id ? q.id === id : q.rarity === rarity), s = { uid: S.uid++, b, a: a.id, left: RARITY[rarity].hatch }; S.slots.push(s); addLive(s); const L = live.get(s.uid); fx.sparkle(V(L.x, 1.4, L.z), RARITY[rarity].color); audio.play('place'); save(); }
 const penFull = () => S.slots.length >= D.penSlots(S.pen);
 function placeEgg() {
   const c = P.carry; if (penFull()) { if (hintT <= 0) { ui.toast('Your pen is full. Sell an animal or upgrade the pen.', 'bad'); audio.play('error'); hintT = 4; } return; }
@@ -138,7 +139,7 @@ const setDone = i => SETS[i].animals.every(a => S.found[a.id]);
 function hatch(s) {
   s.left = 0; addLive(s); const L = live.get(s.uid), a = animalOf(s), isNew = !S.found[a.id]; S.found[a.id] = (S.found[a.id] || 0) + 1;
   fx.confetti(V(L.x, 2, L.z)); audio.play('crack'); audio.play('hatch', { rarity: a.rarity });
-  ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b].name, income: D.animalIncome(s.b, a.rarity), isNew });
+  ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b].name, income: D.incomeOf(s.b, a), isNew });
   if (isNew && !SETS[s.b].hidden && setDone(s.b)) { ui.toast(`${SETS[s.b].name} index complete! Claim your coins`, 'gold'); audio.play('levelup'); } save();
 }
 
@@ -156,7 +157,7 @@ function buy(id) {
   const it = D.SHOP.find(q => q.id === id); if (!it || S.hats[id]) return; const c = it.price(shopCtx()); if (S.coins < c || blocked(it)) { audio.play('error'); return; }
   S.coins -= c; audio.play('upgrade'); if (it.stock) S.stock[id] = (S.stock[id] || 0) + 1;
   const set = { xmas: 'xmasshop', frost: 'frostshop', meme: 'memeshop' }[id];
-  if (set) addEgg(SETS.findIndex(q => q.id === set), rollRarity()); else if (id === 'bigrock') { addEgg(SET_OF.bigrock, 'omega'); S.slots[S.slots.length - 1].left = .4; } else if (id === 'mystery') addEgg(Math.floor(Math.random() * (S.best + 1)), rollRarity());
+  if (set) addEgg(SETS.findIndex(q => q.id === set), rollRarity()); else if (it.limited) { addEgg(SET_OF[id], 'omega', id); S.slots[S.slots.length - 1].left = .4; } else if (id === 'mystery') addEgg(Math.floor(Math.random() * (S.best + 1)), rollRarity());
   else if (id === 'luck') S.luck = true; else if (id === 'refresh') cycle = Math.min(cycle, 8); else if (id === 'soda' || id === 'coins2') S.boost[id] += it.secs; else if (id === 'shield') S.shield = true;
   else if (id === 'hatchnow') S.slots.forEach(s => { if (s.left > 0) s.left = Math.min(s.left, .2); }); else if (it.kind === 'hat') { S.hats[id] = true; S.hat = id; wearHat(); }
   ui.toast(it.kind === 'egg' ? `${it.name} is in your pen` : `${it.name} bought`, 'gold'); save();
@@ -179,17 +180,17 @@ const ui = createUI({
   onUpgradePen() { const c = D.penCost(S.pen); if (S.pen >= D.MAX_PEN || S.coins < c) return audio.play('error'); S.coins -= c; S.pen++; home.setPenLevel(S.pen); audio.play('upgrade'); fx.confetti(V(HOME.pen.x, 3, HOME.pen.z)); ui.toast(`${D.PEN_NAMES[S.pen]}: ${D.penSlots(S.pen)} spaces`, 'gold'); save(); },
   onUpgradeBar() { const c = D.barCost(S.bar); if (S.bar >= D.MAX_BAR || S.coins < c) return audio.play('error'); S.coins -= c; S.bar++; home.setBarLevel(S.bar); audio.play('upgrade'); fx.confetti(V(HOME.bar.x, 4, HOME.bar.z)); ui.toast(`${D.BAR_NAMES[S.bar]}: ${D.BAR_XP[S.bar]} XP per pull-up`, 'gold'); save(); },
   onLeaveBar() { leaveBar(); },
-  onSell(uid) { const k = S.slots.findIndex(s => s.uid === uid), s = S.slots[k]; if (!s || s.left > 0) return; const v = D.sellPrice(s.b, animalOf(s).rarity), L = live.get(uid); S.coins += v; S.slots.splice(k, 1); fx.floatText(V(L.x, 3, L.z), '+' + D.fmt(v), '#ffd23c', 1.4); scene.remove(L.g); live.delete(uid); audio.play('coin'); save(); },
+  onSell(uid) { const k = S.slots.findIndex(s => s.uid === uid), s = S.slots[k]; if (!s || s.left > 0) return; const v = D.sellPrice(s.b, animalOf(s)), L = live.get(uid); S.coins += v; S.slots.splice(k, 1); fx.floatText(V(L.x, 3, L.z), '+' + D.fmt(v), '#ffd23c', 1.4); scene.remove(L.g); live.delete(uid); audio.play('coin'); save(); },
   onMute(b) { S.muted = b; audio.setMuted(b); save(); },
   onReset() { setCarry(null); live.forEach(L => scene.remove(L.g)); live.clear(); S = { ...fresh(), muted: S.muted }; home.setPenLevel(1); home.setBarLevel(1); wearHat(); session = 0; if (P.mode === 'bar') leaveBar(); if (chaser) endChase(); goHome(); save(); ui.openPanel(null); },
 });
 function uiState() {
   const c = P.carry, ctx = shopCtx(), mult = S.boost.coins2 > 0 ? 2 : 1;
-  const pen = S.slots.map(s => { const a = animalOf(s), H = RARITY[a.rarity].hatch, egg = s.left > 0; return { uid: s.uid, id: a.id, kind: egg ? 'egg' : 'animal', name: egg ? SETS[s.b].name + (s.b < N ? ' egg' : '') : a.name, rarity: a.rarity, biome: s.b, income: D.animalIncome(s.b, a.rarity), sell: D.sellPrice(s.b, a.rarity), hatch01: 1 - s.left / H, secondsLeft: s.left / D.hatchSpeed(S.pen) }; });
+  const pen = S.slots.map(s => { const a = animalOf(s), H = RARITY[a.rarity].hatch, egg = s.left > 0; return { uid: s.uid, id: a.id, kind: egg ? 'egg' : 'animal', name: egg ? SETS[s.b].name + (s.b < N ? ' egg' : '') : a.name, rarity: a.rarity, biome: s.b, income: D.incomeOf(s.b, a), sell: D.sellPrice(s.b, a), hatch01: 1 - s.left / H, secondsLeft: s.left / D.hatchSpeed(S.pen) }; });
   return { coins: S.coins, incomePerSec: ctx.income, multiplier: mult, sessionEarned: session, level: S.level, xp: S.xp, xpNeed: D.xpNeed(S.level), speed: topSpeed(), penLevel: S.pen, barLevel: S.bar, penUsed: S.slots.length, penSlots: D.penSlots(S.pen),
     penCost: S.pen >= D.MAX_PEN ? null : D.penCost(S.pen), barCost: S.bar >= D.MAX_BAR ? null : D.barCost(S.bar), zoneName: zone < 0 ? 'Home' : BIOMES[zone].name, carrying: c ? { biomeName: BIOMES[c.b].name, rarity: c.rarity, colors: BIOMES[c.b].egg } : null,
     pen, earners: pen.filter(p => p.kind === 'animal').sort((a, b) => b.income - a.income), found: S.found, claimed: S.claimed, muted: S.muted, shield: S.shield, cycleLeft: cycle, night: cycle < D.NIGHT,
-    shop: D.SHOP.filter(it => !gone(it)).map(it => ({ id: it.id, stock: it.stock, left: stockLeft(it), until: it.until ? (it.until - Date.now()) / 1000 : 0, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
+    shop: D.SHOP.filter(it => !gone(it)).map(it => ({ id: it.id, limited: it.limited, tag: it.tag, earns: it.earns, stock: it.stock, left: stockLeft(it), until: it.until ? (it.until - Date.now()) / 1000 : 0, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
 }
 let session = 0; const topSpeed = () => D.speedFor(S.level) * (S.boost.soda > 0 ? 1.25 : 1);
 
@@ -297,7 +298,7 @@ function step(dt) {
   if (ui.panelOpen) pr = null; if (pr !== prompt) ui.prompt(prompt = pr);
   for (const s of [...S.slots]) { const L = live.get(s.uid); if (s.left > 0) { s.left -= dt * D.hatchSpeed(S.pen); if (L.spin) L.spin.rotation.y = time * 1.6; L.g.rotation.z = Math.sin(time * (s.left < 2 ? 34 : 6)) * (s.left < 2 ? .16 : .05); if (s.left <= 0) hatch(s); }
     else { L.wait -= dt; let mv = false; if (L.wait < 0) { const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz); if (d < .3) { L.wait = 1 + Math.random() * 3; L.tx = b.x0 + 2 + Math.random() * (b.x1 - b.x0 - 4); L.tz = b.z0 + 6.5 + Math.random() * (b.z1 - b.z0 - 10); } else { mv = true; const v = Math.min(d, 2.6 * dt); L.x += dx / d * v; L.z += dz / d * v; L.ry += wrap(Math.atan2(dx, dz) - L.ry) * Math.min(1, dt * 6); } } L.g.position.set(L.x, 0, L.z); L.g.rotation.y = L.ry; L.g.visible = P.z > -110; if (L.g.visible) L.m.update(dt, time, mv); } }
-  if ((incT += dt) > 1) { incT -= 1; const inc = income() * (S.boost.coins2 > 0 ? 2 : 1); if (inc && started) { S.coins += inc; session += inc; if (P.z > -10) { const own = S.slots.filter(s => s.left <= 0), s = own[Math.floor(Math.random() * own.length)], L = live.get(s.uid); fx.floatText(V(L.x, 3.4, L.z), '+' + D.fmt(D.animalIncome(s.b, animalOf(s).rarity) * (S.boost.coins2 > 0 ? 2 : 1)), '#ffd23c', .9); } } }
+  if ((incT += dt) > 1) { incT -= 1; const inc = income() * (S.boost.coins2 > 0 ? 2 : 1); if (inc && started) { S.coins += inc; session += inc; if (P.z > -10) { const own = S.slots.filter(s => s.left <= 0), s = own[Math.floor(Math.random() * own.length)], L = live.get(s.uid); fx.floatText(V(L.x, 3.4, L.z), '+' + D.fmt(D.incomeOf(s.b, animalOf(s)) * (S.boost.coins2 > 0 ? 2 : 1)), '#ffd23c', .9); } } }
   if ((saveT += dt) > 5) { saveT = 0; if (started) save(); }
   // arrow
   const tg = started ? target() : null; arrow.visible = guide.visible = !!tg; if (tg) { arrow.position.set(tg.x, 6.5 + Math.sin(time * 4) * .5, tg.z); arrow.rotation.y = time * 2; const a = Math.atan2(tg.x - P.x, tg.z - P.z); guide.position.set(P.x + Math.sin(a) * 2.6, .5, P.z + Math.cos(a) * 2.6); guide.rotation.y = a; guide.visible = Math.hypot(tg.x - P.x, tg.z - P.z) > 8; }
