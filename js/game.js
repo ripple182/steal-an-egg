@@ -32,6 +32,7 @@ import waste from './biomes/waste.js';
 import { FROSTS } from './frost.js';
 import { MEMES } from './memes.js';
 import { LIMITEDS } from './limited.js';
+import { watchUpdates } from './update.js';
 import { buildShop, buildHat } from './shop.js';
 const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea, garden, swamp, garage, arcade, waste }, { BIOMES, ALL: SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
 // The omega of every biome is that biome's boss, shrunk to pet size.
@@ -330,3 +331,4 @@ function frame(now) { const raw = (now - last) / 1000; last = now; const dt = cl
 window.__game = { get S() { return S; }, D, buy, portrait, uiState, buildZone, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get night() { return night; }, P, zones, step, render, ui, renderer, keys, interact, target, get chaser() { return chaser; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, stop() { renderer.setAnimationLoop(null); } };
 const boot = d => { if (d?.save && !S.steals && d.save.steals) { load(d.save); S.slots.forEach(addLive); home.setPenLevel(S.pen); home.setBarLevel(S.bar); } wearHat(); ui.update(uiState()); renderer.setAnimationLoop(frame); setInterval(buildAhead, 250); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ save: plain() })); hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+watchUpdates({ onReady: go => ui.updateReady(go), isIdle: () => !started, beforeReload: save });

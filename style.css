@@ -210,6 +210,10 @@ kbd { display: inline-block; min-width: 30px; padding: 5px 9px 6px; text-align: 
 .touch .wRow { min-height: 38px; font-size: 15px; } .touch .wH { min-height: 44px; }
 .touch.chased .wlist, .touch.chased .money { display: none; }
 
+/* ---- update button ---- */
+.upd { pointer-events: auto; font-size: 17px; padding: 8px 18px 11px; animation: updp 1.6s ease-in-out infinite; } .chased .upd { display: none; } .touch .upd { font-size: 19px; padding: 11px 20px 14px; }
+@keyframes updp { 50% { scale: 1.06; } }
+
 /* ---- phones ---- */
 @media (max-width: 760px) {
   #ui { --m: 10px; }

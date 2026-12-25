@@ -81,7 +81,7 @@ export function createUI(h = {}) {
         <div class="mBody" data-r="mBody"><div class="mRate"><b data-r="mRate">+0</b> per second</div><ul data-r="mRows"></ul><p data-r="mMore"></p><div class="mSess">Earned this session <b data-r="mSess">0</b></div></div>
       </div>
     </div>
-    <div class="where"><div class="pill zone" data-r="zone">Home</div><div class="pill timer" data-r="timer" hidden><i class="ic" data-r="timerI"></i><span>New eggs in <b data-r="timerT"></b></span></div></div>
+    <div class="where"><div class="pill zone" data-r="zone">Home</div><div class="pill timer" data-r="timer" hidden><i class="ic" data-r="timerI"></i><span>New eggs in <b data-r="timerT"></b></span></div><button class="btn green upd" data-a="update" data-r="upd" hidden>Update ready! Tap to get it</button></div>
     <div class="side"><div class="btns"><button class="btn sq yellow" data-a="shop" aria-label="Shop" title="Shop">${ICON.bag}</button><button class="btn sq blue" data-a="book" data-r="bookBtn" aria-label="Animal index" title="Animal index">${ICON.book}<u data-r="foundN">0</u></button><button class="btn sq pink" data-a="mute" data-r="mute" aria-label="Sound" title="Sound">${ICON.sound}</button></div><div class="buffs" data-r="buffs"></div></div>
     <div class="chase" data-r="chase" hidden><div class="chT"><b data-r="chB"></b><span data-r="chD"></span></div><div class="bar red"><i data-r="chM"></i></div><div class="chH"><i class="ic">${ICON.home}</i><b data-r="chS"></b></div></div>
   </div>
@@ -142,7 +142,7 @@ export function createUI(h = {}) {
   const star = (n, a, b) => Array.from({ length: n * 2 }, (_, i) => { const q = i * Math.PI / n, d = i % 2 ? b : a * (0.88 + 0.12 * Math.sin(i * 5)); return `${(Math.cos(q) * d).toFixed(1)},${(Math.sin(q) * d * 0.72).toFixed(1)}`; }).join(' ');
   r.burst.setAttribute('points', star(16, 90, 64)); r.burst2.setAttribute('points', star(16, 98, 70));
 
-  let S = null, panel = null, muted = false, started = false, inWork = false;
+  let onUpdate = null, S = null, panel = null, muted = false, started = false, inWork = false;
   const pop = (n, kf, ms = 260) => { if (!reduced.matches && n.animate) n.animate(kf || [{ transform: 'scale(1.35)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: ms, easing: 'ease-out' }); };
 
   // ---------- animal portraits ----------
@@ -186,7 +186,7 @@ export function createUI(h = {}) {
   const start = () => { if (started) return; started = true; root.classList.remove('on-title'); r.title.classList.add('bye'); setTimeout(() => r.title.remove(), reduced.matches ? 0 : 420); call('onStart'); };
   const resetAsk = on => { show(r.rs0, !on); show(r.rs1, on); };
   const acts = {
-    play: start, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), claim: () => call('onClaim', ALL[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
+    play: start, update: () => { if (!onUpdate) return; txt(r.upd, 'Updating...'); r.upd.disabled = true; onUpdate(); }, book: () => openPanel(panel === 'index' ? null : 'index'), shop: () => openPanel(panel === 'shop' ? null : 'shop'), claim: () => call('onClaim', ALL[tab].id), money: () => { moneyOpen = !moneyIsOpen(); paintMoney(); }, close: () => openPanel(null), leave: () => call('onLeaveBar'),
     mute: () => { muted = !muted; paintMute(); call('onMute', muted); }, upPen: () => call('onUpgradePen'), upBar: () => call('onUpgradeBar'),
     reset: () => resetAsk(true), resetNo: () => resetAsk(false), resetYes: () => { resetAsk(false); openPanel(null); call('onReset'); },
   };
@@ -421,5 +421,6 @@ export function createUI(h = {}) {
   let caT = 0;
   function caught(boss) { clearTimeout(caT); txt(r.caughtT, boss ? `${boss} took the egg back` : ''); r.caught.hidden = true; void r.caught.offsetWidth; r.caught.hidden = false; caT = setTimeout(() => { r.caught.hidden = true; }, 1400); }
 
-  return { touch, update, toast, prompt, zoneBanner, workout, chase, openPanel, hatch, caught, announce, countdown, get panelOpen() { return panel; } };
+  const updateReady = go => { onUpdate = go; show(r.upd, true); };
+  return { updateReady, touch, update, toast, prompt, zoneBanner, workout, chase, openPanel, hatch, caught, announce, countdown, get panelOpen() { return panel; } };
 }
