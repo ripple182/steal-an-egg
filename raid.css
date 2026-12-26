@@ -1,0 +1,34 @@
+/* World boss screen parts (js/raid.js) and the weapon shop panel. Uses the variables and .btn of style.css. */
+.rd-pill { display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 6px 16px 7px 12px; font: 400 17px/1.15 var(--num); color: #fff; background: #3a2430; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); text-align: center; }
+.rd-pill[hidden] { display: none; }
+.rd-pill i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #ffd23c; border: 2px solid var(--ink); }
+.rd-pill.rd-live { background: #d8282f; } .rd-pill.rd-live i { background: #fff; animation: rdBlink .6s ease-in-out infinite alternate; }
+.rd-pill.rd-soon { background: #ff8a1f; animation: rdPump .5s ease-in-out infinite alternate; }
+.has-panel .rd-pill { visibility: hidden; }
+@keyframes rdBlink { to { opacity: .2; } } @keyframes rdPump { to { transform: scale(1.07); } }
+.rd-fight .where { visibility: hidden; }
+.rd-bars { position: absolute; left: 50%; top: calc(var(--t) + 2px); transform: translateX(-50%); width: min(480px, 46vw); display: grid; gap: 7px; pointer-events: none; z-index: 1; }
+.rd-bars[hidden], .rd-boss[hidden], .has-panel .rd-bars, .chased .rd-bars, .on-title .rd-bars { display: none; }
+.rd-bars b { display: block; font: 400 21px/1.1 var(--num); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-align: center; padding-bottom: 3px; }
+.rd-me { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; width: 70%; justify-self: center; } .rd-me b { font-size: 16px; padding: 0; }
+.rd-bar { position: relative; height: 26px; background: #2a2440; border: 3px solid var(--ink); border-radius: 13px; overflow: hidden; } .rd-me .rd-bar { height: 20px; }
+.rd-bar i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#ff7a5a, #e0242f); transition: width .15s; } .rd-me .rd-bar i { background: linear-gradient(#7df08a, #27a844); }
+.rd-bar em { position: absolute; inset: 0; display: grid; place-items: center; font: 400 14px/1 var(--num); color: #fff; text-shadow: 0 1px 2px #000a; }
+.btn.rd-hit { position: absolute; right: calc(var(--rr) + 6px); bottom: calc(var(--b) + 16px); width: 96px; height: 96px; border-radius: 50%; padding: 16px 20px 20px; --c: #ff8a1f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.btn.rd-hit[hidden], .has-panel .rd-hit, .in-work .rd-hit, .on-title .rd-hit { display: none; }
+.rd-hit svg { width: 100%; height: 100%; display: block; pointer-events: none; } .rd-hit small { position: absolute; left: 0; right: 0; bottom: 8px; font: 400 13px/1 var(--num); color: #fff; } .touch .rd-hit small { display: none; }
+.rd-hit.hot { --c: #f0303a; animation: rdPump .35s ease-in-out infinite alternate; }
+.touch .rd-hit { bottom: calc(var(--b) + 128px); width: 104px; height: 104px; padding: 20px; }
+.rd-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 30px #ff1f2f; } .rd-flash.on { animation: rdFlash .45s ease-out; } @keyframes rdFlash { from { opacity: .9; } to { opacity: 0; } }
+/* weapon shop panel */
+.panel.arms { width: min(880px, 100%); } .arms header { background: #c2571f; }
+.arms .ware { border-color: var(--ink); background: linear-gradient(100deg, color-mix(in srgb, var(--rc) 34%, #fff) 0 96px, #fff 97px); } .arms .ware.lit { background: linear-gradient(100deg, color-mix(in srgb, var(--rc) 34%, #fff) 0 96px, #e4ffe6 97px); }
+.arms .art { width: 74px; height: 74px; } .arms .art img { width: 100%; height: 100%; object-fit: contain; }
+.arms .rib { position: static; transform: none; display: table; margin: 0 0 4px; border-radius: 8px; }
+.rd-fight .announce { display: none; }
+.arms .wTxt p { font-weight: 800; }
+@media (max-width: 760px) { .rd-bars { top: 178px; width: min(330px, 84vw); } .rd-pill { font-size: 15px; padding: 5px 11px 6px 9px; } .touch .rd-hit { width: 90px; height: 90px; padding: 17px; bottom: calc(var(--b) + 122px); } }
+@media (max-height: 520px) { .rd-bars { width: min(320px, 38vw); } .rd-bars b { font-size: 16px; } .rd-pill { font-size: 14px; padding: 3px 10px 4px 8px; } .touch .rd-hit { width: 84px; height: 84px; padding: 15px; } }
+@media (prefers-reduced-motion: reduce) { .rd-pill.rd-soon, .rd-hit.hot, .rd-pill.rd-live i { animation: none; } }
+@media (min-width: 761px) and (max-width: 1000px) { .rd-bars { width: 33vw; } }
+@media (max-width: 760px) { .touch:not(.has-panel) .rd-pill { align-self: flex-start; max-width: calc(100% - 100px); } }

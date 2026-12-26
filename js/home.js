@@ -1,4 +1,4 @@
-// The home base (safe zone): boundary, gateway, farmhouse, decor, upgradable pen and pull-up bar, kiosks.
+// The home base (safe zone): boundary, gateway, decor, upgradable pen and pull-up bar, kiosks.
 import * as THREE from 'three';
 import { HOME, penHalf, MAX_PEN, MAX_BAR } from './data.js';
 import { mat, box, ball, rock, cone, cyl, torus, disc, group, at, rng, bake } from './kit.js';
@@ -165,19 +165,6 @@ function flowerBed(r, w = 5, d = 1.8) {
   const g = group(box('#a8763f', w, 0.5, d, 0, 0.25, 0), box('#5f3f26', w - 0.4, 0.12, d - 0.4, 0, 0.5, 0)), cs = ['#ff5f7f', '#ffd23f', '#ff9ad5', '#ffffff', '#a071ff', '#ff8a3c'];
   for (let i = 0; i < w * 3; i++) { const x = (r() - 0.5) * (w - 0.8), z = (r() - 0.5) * (d - 0.7), h = 0.5 + r() * 0.5, c = cs[Math.floor(r() * 6)];
     g.add(cyl('#4a9a3b', 0.05, 0.05, h, x, 0.5 + h / 2, z, 4), ball(c, 0.46, 0.3, 0.46, x, 0.55 + h, z, 6), ball('#ffb81f', 0.18, 0.2, 0.18, x, 0.68 + h, z, 5)); }
-  return g;
-}
-function house(r) { // front is +z
-  const g = group(box('#a9a295', 11, 0.8, 9, 0, 0.4, 0), box('#ffeecb', 10, 5, 8, 0, 3.3, 0), wedge('#ffeecb', 10, 4.2, 7.9, 0, 5.8, 0), gable('#d9503c', 12, 5, 9.6, 5, 0.5));
-  g.add(box('#fff9ec', 0.5, 0.5, 9.9, 0, 10.35, 0));
-  for (const s of [-1, 1]) g.add(box('#b87b45', 0.5, 5, 0.5, s * 4.95, 3.3, 3.95), box('#b87b45', 0.5, 5, 0.5, s * 4.95, 3.3, -3.95),
-    box('#ffffff', 2.2, 2.2, 0.2, s * 3.1, 3.6, 4.05), box(lampM, 1.7, 1.7, 0.2, s * 3.1, 3.6, 4.12), box('#ffffff', 0.16, 1.7, 0.2, s * 3.1, 3.6, 4.2), box('#ffffff', 1.7, 0.16, 0.2, s * 3.1, 3.6, 4.2),
-    box('#4a90c9', 0.6, 2.2, 0.16, s * 3.1 - 1.4, 3.6, 4.1), box('#4a90c9', 0.6, 2.2, 0.16, s * 3.1 + 1.4, 3.6, 4.1),
-    box('#a8763f', 2.4, 0.5, 0.7, s * 3.1, 2.25, 4.4), cyl('#fff9ec', 0.18, 0.18, 4, s * 1.9, 2.8, 6.2));
-  for (let i = 0; i < 14; i++) { const s = i % 2 ? 1 : -1; g.add(ball(['#ff5f7f', '#ffd23f', '#ff9ad5'][i % 3], 0.45, 0.45, 0.45, s * 3.1 + (i - 6.5) * 0.16, 2.65, 4.45, 6)); }
-  g.add(box('#8b5a33', 2.1, 3.4, 0.25, 0, 2.5, 4.05), ball('#ffc62e', 0.25, 0.25, 0.25, 0.7, 2.4, 4.25, 6), box('#c98a4f', 5, 0.5, 3, 0, 0.6, 5.3), box('#c98a4f', 3, 0.3, 1, 0, 0.2, 7.1));
-  g.add(rot(box('#d9503c', 5, 0.35, 3.2, 0, 5, 5.6), 0.22), rot(cyl(lampM, 0.8, 0.8, 0.2, 0, 7.6, 4.0, 12), PI / 2), rot(torus('#ffffff', 0.85, 0.14, 0, 7.6, 4.1)));
-  g.add(box('#a65a45', 1.5, 4.5, 1.5, 3, 9, -1.8), box('#8a4736', 1.8, 0.4, 1.8, 3, 11.3, -1.8));
   return g;
 }
 function pathRun(g, pts, w, r, cap = true) {
@@ -500,15 +487,14 @@ export function buildHome() {
   const { spawn: sp, pen, bar, penBoard: pb, barBoard: bb } = HOME;
   pathRun(S, [[0, 0], [sp.x, sp.z]], 7, r, false);
   pathRun(S, [[0, 16], [0, 32], [-11, 32]], 4, r); pathRun(S, [[1, 18], [bar.x - 6, bar.z]], 3.6, r); pathRun(S, [[-0.5, 33], [pb.x + 1, pb.z - 2]], 3, r);
-  pathRun(S, [[bar.x + 3, bar.z + 4], [bb.x - 1, bb.z - 2]], 3, r); pathRun(S, [[0, 32], [6, 40], [12.6, 45]], 3.2, r);
+  pathRun(S, [[bar.x + 3, bar.z + 4], [bb.x - 1, bb.z - 2]], 3, r); pathRun(S, [[0, 32], [6, 40], [HOME.smithy.x - 1.5, HOME.smithy.z - 6]], 3.2, r); pathRun(S, [[5, 39], [HOME.easel.x + 0.5, HOME.easel.z - 4.5]], 3, r);
   pathRun(S, [[4, 15.5], [14, 14.2], [HOME.portal.x - 4, HOME.portal.z + 0.4]], 4.2, r); pathRun(S, [[26, 33.5], [26.2, 41], [HOME.games.x - 5.4, HOME.games.z - 3.4]], 3, r);   // to the portal and to the arcade
   S.add(disc('#d9bd88', 5.6, sp.x, 0.034, sp.z, 24)); for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; S.add(rot(cyl(i % 2 ? '#fff4d8' : '#7fd88a', 0.72, 0.76, 0.12, Math.cos(a) * 5.2, 0.02, sp.z + Math.sin(a) * 5.2, 6), 0, a, 0)); }
   S.add(at(starDisc('#ffd86b'), sp.x, 0, sp.z));
-  // house (front turned to the spawn), decor
-  S.add(at(house(r), 14, 0, 53, PI + 0.12)); fixed.push({ x: 14, z: 53, hx: 5.6, hz: 4.8 });
+  // decor (the weapon shop and the drawing studio are in smithy.js)
   for (const [x, z] of [[-7, 8], [7, 8], [5, 30], [11, 38], [24.5, 40]]) { S.add(at(lamp(), x, 0, z)); circ(x, z, 0.4); }
-  for (const [x, z, a, w] of [[13, 6, 0, 6], [6, 47, 0, 3.4], [22, 47.2, 0, 4], [38, 40, PI / 2, 6], [-41, 24, PI / 2, 8], [-41, 40, PI / 2, 8], [3, 57, 0, 5]]) S.add(at(flowerBed(r, w), x, 0, z, a));
-  for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * 42, z = 5 + r() * 53; if (Math.abs(x) < 9 && z < 24) continue; if (x < -6 && z > 15 && z < 49) continue; if (Math.hypot(x - bar.x, z - bar.z) < 8 || Math.hypot(x - HOME.portal.x, z - HOME.portal.z) < 6.5 || Math.hypot(x - HOME.games.x, z - HOME.games.z) < 9 || x > 3 && z > 11.5 && z < 17.5 || Math.hypot(x - 14, z - 53) < 8) continue;
+  for (const [x, z, a, w] of [[13, 6, 0, 6], [8, 56.8, 0, 3.4], [22, 47.2, 0, 4], [38, 40, PI / 2, 6], [-41, 24, PI / 2, 8], [-41, 40, PI / 2, 8], [3, 57, 0, 5]]) S.add(at(flowerBed(r, w), x, 0, z, a));
+  for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * 42, z = 5 + r() * 53; if (Math.abs(x) < 9 && z < 24) continue; if (x < -6 && z > 15 && z < 49) continue; if (Math.hypot(x - bar.x, z - bar.z) < 8 || Math.hypot(x - HOME.portal.x, z - HOME.portal.z) < 6.5 || Math.hypot(x - HOME.games.x, z - HOME.games.z) < 9 || x > 3 && z > 11.5 && z < 17.5 || Math.hypot(x - HOME.smithy.x, z - HOME.smithy.z) < 8.5 || Math.hypot(x - HOME.easel.x, z - HOME.easel.z) < 6.5) continue;
     if (i % 3) S.add(cone(i % 2 ? '#6fc04f' : '#5aae44', 0.16, 0.8, x, 0.4, z, 4), rot(cone('#7fcc5c', 0.14, 0.6, x + 0.25, 0.3, z, 4), 0, 0, -0.35), rot(cone('#66b84a', 0.14, 0.6, x - 0.25, 0.3, z, 4), 0, 0, 0.35)); else S.add(disc(['#ffffff', '#ffe066', '#ffb3d1'][i % 9 / 3], 0.28, x, 0.3, z, 6), cyl('#4a9a3b', 0.05, 0.05, 0.3, x, 0.15, z, 4)); }
   // gateway
   for (const s of [-1, 1]) { const x = s * 21; S.add(box('#8f949d', 3.4, 1.4, 3.4, x, 0.7, 2.4), box('#b7bbc2', 2.6, 8.6, 2.6, x, 5.5, 2.4), box('#d9dce1', 3.3, 0.7, 3.3, x, 9.9, 2.4), box(gateM, 0.5, 5.5, 2.7, x, 5.4, 2.4), box(gateM, 2.7, 5.5, 0.5, x, 5.4, 2.4), rock(gateM, 1.9, 2.8, 1.9, x, 11.9, 2.4), rock('#6fae58', 2, 1, 1.2, x - s, 1.4, 1));
@@ -526,8 +512,6 @@ export function buildHome() {
   const pl = (w, d, m, y) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m); q.position.y = y; return q; };
   const wide = pl(W, 3.6, l2, 0.1), core = pl(W, 0.6, l1, 0.13), wall = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.6).translate(0, 0.8, 0), l3); root.add(wide, core, wall);
   const motes = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color: '#a4ffc4' }), 48), mm = new THREE.Matrix4(); motes.frustumCulled = false; root.add(motes);
-  // chimney smoke
-  const smoke = [0, 1, 2, 3].map(() => { const m = ball(mat('#ffffff', { opacity: 0.6 }), 1, 1, 1, 0, 0, 0, 7); m.castShadow = false; root.add(m); return m; });
   const kiosks = [kiosk(pb, 'PEN', 'more space for eggs', '#e2574c'), kiosk(bb, 'BAR', 'more speed per pull-up', '#2f86d9')]; kiosks.forEach(k => root.add(k.root)); circ(pb.x, pb.z, 1); circ(bb.x, bb.z, 1);
 
   let penO = null, barO = null, penL = 0, barL = 0, all = fixed;
@@ -544,7 +528,6 @@ export function buildHome() {
       swirlT.value = t; ledM.emissiveIntensity = 1 + Math.sin(t * 3) * 0.25; elecM.emissiveIntensity = 1.4 + Math.sin(t * 23) * 0.4; purM.emissiveIntensity = 1 + Math.sin(t * 2) * 0.3; pur2M.emissiveIntensity = 1 + Math.sin(t * 2 + 2) * 0.3;
       fireM.emissiveIntensity = 1.05 + Math.sin(t * 8) * 0.15; lavaM.emissiveIntensity = 1 + Math.sin(t * 1.9) * 0.3; omM.forEach((m, i) => { const h = (t * 0.12 + i * 0.17) % 1; m.emissive.setHSL(h, 1, 0.52); m.color.setHSL(h, 0.9, 0.2); });
       for (let i = 0; i < 48; i++) { const p = (t * 0.45 + i * 0.37) % 1, s = Math.sin(p * PI); mm.makeRotationY(t * 2 + i).scale(_v.set(s, s, s)).setPosition(-45 + i * 90 / 47, 0.2 + p * 2.6, Math.sin(i * 7) * 0.7); motes.setMatrixAt(i, mm); } motes.instanceMatrix.needsUpdate = true;
-      smoke.forEach((m, i) => { const p = (t * 0.22 + i / 4) % 1, s = 0.6 + p * 1.8; m.position.set(11.2 + p * 1.8, 11.8 + p * 6, 55 + p); m.scale.setScalar(s * Math.min(1, (1 - p) * 3)); });
       kiosks.forEach(q => q.update(t)); penO.anim.forEach(f => f(t)); barO.anim.forEach(f => f(t));
     },
   };

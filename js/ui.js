@@ -1,5 +1,5 @@
 // DOM overlay UI. No three.js here. See createUI(h) at the bottom for the public surface.
-import { SETS, ALL, BIOMES, XMAS, FROST, MEME, HERO, SPORT, MUSIC, LIMITED, LIMITED2, RARITY, RARITIES, SET_OF, incomeOf, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
+import { SETS, ALL, BIOMES, XMAS, FROST, MEME, HERO, SPORT, MUSIC, LIMITED, LIMITED2, WEAPONS, RARITY, RARITIES, SET_OF, incomeOf, claimReward, MAX_PEN, MAX_BAR, MAX_LEVEL, PEN_NAMES, BAR_NAMES, BAR_XP, penSlots, hatchSpeed, repTime, fmt } from './data.js';
 
 const INK = '#1f1a3d';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -136,6 +136,9 @@ export function createUI(h = {}) {
     <section class="panel shop" data-r="pShop" role="dialog" aria-label="Shop" hidden>
       <header><h2 data-r="shopT">Shop</h2>${PURSE}<button class="btn x" data-a="close" aria-label="Close">${ICON.x}</button></header>
       <div class="body"><h3>Limited</h3><div class="wares" data-r="wLim"></div><h3>Eggs</h3><div class="wares" data-r="wEgg"></div><h3>Boosts</h3><div class="wares" data-r="wBoost"></div><h3>Hats</h3><div class="wares" data-r="wHat"></div><h3>Trails</h3><div class="wares" data-r="wTrail"></div></div></section>
+    <section class="panel arms" data-r="pArms" role="dialog" aria-label="Weapon shop" hidden>
+      <header><h2>Weapon Shop</h2>${PURSE}<button class="btn x" data-a="close" aria-label="Close">${ICON.x}</button></header>
+      <div class="body"><p class="tip">Buy a weapon, find the World Boss and beat it. If you win, you keep it!</p><div class="wares" data-r="wArms"></div></div></section>
   </div>
   <div class="hatch" data-r="hatch" hidden></div>
   <div class="caught" data-r="caught" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><polygon data-r="burst2" fill="${INK}"/><polygon data-r="burst" fill="#ffd02e"/></svg><div><b>CAUGHT!</b><span data-r="caughtT"></span></div></div>
@@ -203,7 +206,7 @@ export function createUI(h = {}) {
     if (e.target === r.scrim) { if (performance.now() - openedAt > 400) openPanel(null); return; } // the tap that opened a panel must not also close it
     const b = e.target.closest?.('button'); if (!b || !root.contains(b)) return; b.blur();
     if (b.disabled) return;
-    if (b.dataset.a) acts[b.dataset.a]?.(); else if (b._uid !== undefined) sellClick(b); else if (b._tab !== undefined) { tab = b._tab; paintIndex(); r.pIndex.querySelector('.body').scrollTop = 0; } else if (b._item) wareClick(b._item);
+    if (b.dataset.a) acts[b.dataset.a]?.(); else if (b._uid !== undefined) sellClick(b); else if (b._tab !== undefined) { tab = b._tab; paintIndex(); r.pIndex.querySelector('.body').scrollTop = 0; } else if (b._item) wareClick(b._item); else if (b._arm) call('onWeapon', b._arm);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && panel) { e.preventDefault(); openPanel(null); }
@@ -288,8 +291,8 @@ export function createUI(h = {}) {
       if (ch(o.n, 'cur', on)) { if (on) { o.n.setAttribute('aria-current', 'true'); o.n.scrollIntoView({ block: 'nearest', inline: 'center' }); } else o.n.removeAttribute('aria-current'); }
     });
     const b = ALL[tab], lim = !!b.hidden, count = size(tab), k = have(tab), full = k >= count, done = claimed(tab), f = S?.found || {};
-    txt(r.pgN, b.name); cls(r.six, 'lim', lim); cls(r.goal, 'lim', lim); show(r.claim, !lim); txt(r.pgB, lim ? 'Limited stock, only in the shop' : b.shop ? 'Only from the shop' : `Guarded by ${b.bossName}`);
-    cells.forEach((o, i) => { const a = b.animals[i]; show(o.n, !!a); if (!a) return; const c = f[a.id] || 0; rare(o.n, a.rarity); txt(o.rib, lim ? 'Limited' : RARITY[a.rarity].name); cls(o.n, 'got', c > 0); pic(o.pic, a.id, b.egg); txt(o.name, c ? a.name : '???'); txt(o.inc, `+${fmt(incomeOf(tab, a))}/s`); show(o.cn, c > 0); txt(o.cn, `x${fmt(c)}`); });
+    txt(r.pgN, b.name); cls(r.six, 'lim', lim); cls(r.goal, 'lim', lim); show(r.claim, !lim); txt(r.pgB, lim ? b.raid ? 'Beat them in a fight to keep them' : 'Limited stock, only in the shop' : b.shop ? 'Only from the shop' : `Guarded by ${b.bossName}`);
+    cells.forEach((o, i) => { const a = b.animals[i]; show(o.n, !!a); if (!a) return; const c = f[a.id] || 0; rare(o.n, a.rarity); txt(o.rib, lim ? b.raid ? 'World Boss' : 'Limited' : RARITY[a.rarity].name); cls(o.n, 'got', c > 0); pic(o.pic, a.id, b.egg); txt(o.name, c ? a.name : '???'); txt(o.inc, `+${fmt(incomeOf(tab, a))}/s`); show(o.cn, c > 0); txt(o.cn, `x${fmt(c)}`); });
     css(r.pgF, 'width', Math.round(k / count * 100) + '%'); txt(r.pgL, `${k} of ${count} found`);
     dis(r.claim, !full || done); cls(r.claim, 'ready', full && !done); cls(r.claim, 'done', done);
     txt(r.claimT, done ? 'Claimed' : full ? 'Claim' : 'Find all 6'); txt(r.claimR, fmt(claimReward(tab)));
@@ -325,6 +328,16 @@ export function createUI(h = {}) {
     }
   }
 
+  // ---------- weapon shop ----------
+  const arms = WEAPONS.map(w => {
+    const n = el(`<div class="ware"><i class="art pic"></i><div class="wTxt"><span class="rib">${RARITY[w.rarity].name}</span><b>${esc(w.name)}</b><p>Damage ${fmt(w.dmg)}</p></div><div class="wBuy"><button class="btn green"><i class="ic">${ICON.coin}</i><span></span></button><small hidden></small></div></div>`), q = s => n.querySelector(s);
+    rare(n, w.rarity); const o = { w, n, art: q('.art'), btn: q('button'), coin: q('button .ic'), lab: q('button span'), why: q('small') }; o.btn._arm = w.id; ch(o.why, 'hid', true); r.wArms.append(n); return o;
+  });
+  function paintArms() {
+    if (S) for (const o of arms) { const { w } = o, mine = !!S.weapons?.[w.id], on = mine && S.weapon === w.id, short = mine ? 0 : w.price - S.coins;
+      pic(o.art, w.id, ['#ffffff', '#cccccc']); dis(o.btn, short > 0); show(o.coin, !mine); txt(o.lab, on ? 'Put away' : mine ? 'Use it' : fmt(w.price)); cls(o.btn, 'blue', mine); cls(o.btn, 'green', !mine); show(o.why, short > 0); txt(o.why, short > 0 ? `Need ${fmt(Math.ceil(short))} more` : ''); cls(o.n, 'lit', on); }
+  }
+
   // ---------- animal money ----------
   const small = matchMedia('(max-width: 760px), (max-height: 520px)'); let moneyOpen = null, shown = 0, sess = 0, stamp = 0, prev = 0;
   const homeOf = r.money.parentElement, dock = () => (small.matches ? homeOf : r.buffs.parentElement).append(r.money); dock();   // big screens: money at the right, index at the left
@@ -356,7 +369,7 @@ export function createUI(h = {}) {
   }
   const purses = [...root.querySelectorAll('.purse b')];
 
-  const PANELS = { pen: [r.pPen, paintPen], bar: [r.pBar, paintBar], index: [r.pIndex, paintIndex], shop: [r.pShop, paintShop] };
+  const PANELS = { pen: [r.pPen, paintPen], bar: [r.pBar, paintBar], index: [r.pIndex, paintIndex], shop: [r.pShop, paintShop], arms: [r.pArms, paintArms] };
   let openedAt = 0;
   function openPanel(name) {
     if (name) openedAt = performance.now();

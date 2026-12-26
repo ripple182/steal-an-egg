@@ -12,6 +12,8 @@ export const HOME = {
   shop: { x: -17, z: 9 },          // the market stall (opens the shop)
   portal: { x: 34, z: 13 },        // the gate between World 1 and World 2
   games: { x: 35, z: 51 },         // the mini game arcade
+  smithy: { x: 16, z: 52 },        // the weapon shop (dwarf miner)
+  easel: { x: 1, z: 52 },          // the drawing studio, next to the weapon shop
   barBoard: { x: 30, z: 38 },      // sign/kiosk where you upgrade the bar
 };
 // Rarities, weakest to strongest. weight = % chance per egg, mult = income multiplier, hatch = seconds.
@@ -119,6 +121,12 @@ BIOMES.push(
     [['popcornchick', 'Popcorn Chick'], ['balloonpoodle', 'Balloon Poodle'], ['jugglingseal', 'Juggling Seal'], ['goldcarousel', 'Golden Carousel Pony'], ['creepyjack', 'Creepy Jack in the Box'], ['jumbopet', 'Jumbo Jingles']]),
   zone2('robotcity', 'Robot City', 'Megabyte the Mega Robot', ['#39415c', '#5a6a90', '#0c1230', '#1c2a5c', '#22e0ff', '#22e0ff', '#39415c'], 5, 800e9, 153, -1,
     [['boltbunny', 'Bolt Bunny'], ['dronebee', 'Drone Bee'], ['magnetmouse', 'Magnet Mouse'], ['goldcybertiger', 'Golden Cyber Tiger'], ['virusviper', 'Virus Viper'], ['megabytepet', 'Megabyte']]),
+  zone2('toybox', 'Giant Toy Box', 'Captain Buttons the Teddy Bear', ['#f2c879', '#ff9a8a', '#8fdcff', '#d9f2ff', '#ff4f5e', '#ff4f5e', '#3fa9ff'], 0, 2.1e12, 163, 1,
+    [['blockpup', 'Block Puppy'], ['windupmouse', 'Wind-Up Mouse'], ['yoyoyak', 'Yo-Yo Yak'], ['goldrocker', 'Golden Rocking Unicorn'], ['puppetwolf', 'Midnight Puppet Wolf'], ['buttonspet', 'Captain Buttons']]),
+  zone2('slime', 'Slime Planet', 'Gloopzilla the Slime King', ['#5fd65a', '#b6f06a', '#3a1f6b', '#5b3a94', '#c6ff3d', '#7dff5a', '#b45cff'], 2, 5.4e12, 173, -1,
+    [['slimebunny', 'Slime Bunny'], ['gooturtle', 'Goo Turtle'], ['jellysloth', 'Jelly Sloth'], ['goldgooswan', 'Golden Goo Swan'], ['oozepanther', 'Shadow Ooze Panther'], ['gloopzillapet', 'Gloopzilla']]),
+  zone2('crystal', 'Crystal Dragon Cave', 'Prismaw the Crystal Dragon', ['#4a3f78', '#8f84c8', '#160f33', '#2f2360', '#7df0ff', '#7df0ff', '#ff7be0'], 5, 14e12, 184, 1,
+    [['gemgecko', 'Gem Gecko'], ['crystalbat', 'Crystal Bat'], ['amethystdillo', 'Amethyst Armadillo'], ['golddiamondram', 'Golden Diamond Ram'], ['voidgemwyrm', 'Void Gem Wyrm'], ['prismawpet', 'Prismaw']]),
 );
 // Every biome's omega animal is a pet version of that biome's own boss.
 export const bossShort = b => b.bossName.split(' the ')[0];
@@ -150,9 +158,39 @@ export const LIMITED2 = { id: 'limited2', name: 'Limited, World 2', ground: '#b4
   { id: 'buffpepper', name: 'Buff Pepper', rarity: 'omega', income: 50e15, price: 10e15 },
   { id: 'krampus', name: 'Krampus', rarity: 'omega', income: 20e15, price: 1e15 },
   { id: 'robosnowman', name: 'Robotic Snowman', rarity: 'omega', income: 200e12, price: 50e12 }] };
+// World bosses: one appears every RAID_EVERY seconds. Beat it with a weapon and it joins the pen. Weakest first.
+// hp = health, hit = damage per slam (the player has 100), pick = how often it is chosen.
+export const RAID_EVERY = 180;
+export const RAID1 = { id: 'raid1', name: 'World Bosses', ground: '#ff4f3c', accent: '#1d1a2b', egg: ['#ff4f3c', '#1d1a2b'], income: 0, hidden: true, raid: true, world: 1, animals: [
+  { id: 'raidorang', name: 'Coupe Orangutan', rarity: 'epic', income: 5e9, hp: 600, hit: 14, speed: 13, pick: 50, moves: ['charge', 'slam'], color: '#ff7a1f' },
+  { id: 'raidhydra', name: 'Three-Headed Hydra', rarity: 'legendary', income: 100e9, hp: 3000, hit: 17, speed: 11, pick: 30, moves: ['triple', 'slam', 'triple'], color: '#58e04a' },
+  { id: 'raidbull', name: 'Torch Minotaur', rarity: 'omega', income: 2e12, hp: 12000, hit: 22, speed: 14, pick: 20, moves: ['charge', 'ring', 'slam'], color: '#ff5a1f' }] };
+export const RAID2 = { id: 'raid2', name: 'World Bosses, World 2', ground: '#b45cff', accent: '#1d1a2b', egg: ['#8f5cff', '#2ff0ff'], income: 0, hidden: true, raid: true, world: 2, animals: [
+  { id: 'raidfrog', name: 'Crazy Frog Man', rarity: 'legendary', income: 1e15, hp: 40000, hit: 18, speed: 17, pick: 50, moves: ['jump', 'line', 'slam'], color: '#6fe03a' },
+  { id: 'raidqueen', name: 'Wet Diarrhea Queen', rarity: 'secret', income: 10e15, hp: 160000, hit: 22, speed: 14, pick: 30, moves: ['triple', 'ring', 'slam'], color: '#9a7a2c' },
+  { id: 'raidkraken', name: 'Nebula Galaxy Kraken', rarity: 'omega', income: 40e15, hp: 600000, hit: 26, speed: 15, pick: 20, moves: ['line', 'ring', 'triple', 'jump'], color: '#b45cff' }] };
+// The weapon shop. dmg = damage per hit. Two weapons per rarity, the second one is the better one.
+export const WEAPONS = [
+  { id: 'w-stick', name: 'Wooden Sword', rarity: 'common', dmg: 14, price: 500 },
+  { id: 'w-pickaxe', name: 'Miner Pickaxe', rarity: 'common', dmg: 20, price: 5000 },
+  { id: 'w-iron', name: 'Iron Sword', rarity: 'rare', dmg: 40, price: 100e3 },
+  { id: 'w-axe', name: 'Battle Axe', rarity: 'rare', dmg: 60, price: 2e6 },
+  { id: 'w-hammer', name: 'War Hammer', rarity: 'epic', dmg: 120, price: 50e6 },
+  { id: 'w-ice', name: 'Ice Blade', rarity: 'epic', dmg: 180, price: 1e9 },
+  { id: 'w-fire', name: 'Fire Sword', rarity: 'legendary', dmg: 400, price: 25e9 },
+  { id: 'w-thunder', name: 'Thunder Hammer', rarity: 'legendary', dmg: 650, price: 500e9 },
+  { id: 'w-scythe', name: 'Shadow Scythe', rarity: 'secret', dmg: 1600, price: 20e12 },
+  { id: 'w-dragon', name: 'Dragon Blade', rarity: 'secret', dmg: 2600, price: 500e12 },
+  { id: 'w-galaxy', name: 'Galaxy Trident', rarity: 'omega', dmg: 6000, price: 10e15 },
+  { id: 'w-omega', name: 'Omega Rainbow Sword', rarity: 'omega', dmg: 12000, price: 200e15 },
+];
+// Draw your own animal: three free ones, then each costs more than the last. They live in the save (see game.js).
+export const DRAW = { free: 3, price: bought => 10e18 * Math.pow(2, Math.max(0, bought)), maxIncome: 100e15, maxName: 18 };
+export const CUSTOM = { id: 'custom', name: 'My Drawings', ground: '#ffffff', accent: '#ff5f8f', egg: ['#ffffff', '#ff5f8f'], income: 0, hidden: true, animals: [] };
 export const SETS = [...BIOMES, XMAS, FROST, MEME, HERO, SPORT, MUSIC];                   // everything that has an index page
-export const ALL = [...SETS, LIMITED, LIMITED2];                               // everything that can be in the pen
+export const ALL = [...SETS, LIMITED, LIMITED2, RAID1, RAID2];                               // everything that can be in the pen
 export const SET_OF = {}; ALL.forEach((s, i) => s.animals.forEach(a => { SET_OF[a.id] = i; }));
+export const POOL = [...ALL, CUSTOM];                                 // index pages plus the drawn animals
 export const claimReward = () => 100;   // coins for completing an index page
 export const CYCLE = 240, NIGHT = 24;                          // eggs refresh every CYCLE seconds; the last NIGHT seconds are dark
 // Shop. price(ctx) with ctx = { income: coins per second, best: highest biome index visited }
@@ -207,7 +245,7 @@ export const nestWorld = i => { const b = BIOMES[i]; return { x: b.nest.x * b.s,
 export const animalIncome = (biomeIdx, rarity) => Math.round(ALL[biomeIdx].income * RARITY[rarity].mult);
 // Income and sale value of one animal (a = its entry in a set). Limited characters sell for half their price.
 export const incomeOf = (setIdx, a) => a.income ?? animalIncome(setIdx, a.rarity);
-export const sellPrice = (setIdx, a) => a.price ? a.price / 2 : animalIncome(setIdx, a.rarity) * 10;
+export const sellPrice = (setIdx, a) => a.price ? a.price / 2 : a.income ? a.income * 10 : animalIncome(setIdx, a.rarity) * 10;
 
 export const MAX_PEN = 14, MAX_BAR = 16;                      // levels run from 1
 export const penSlots = lvl => 2 + lvl * 2;                    // 4,6,...30 (eggs + animals)
@@ -221,7 +259,7 @@ export const repTime = lvl => Math.max(0.3, 1.05 - lvl * 0.05);               //
 export const PEN_NAMES = ['', 'Stick Pen', 'Picket Pen', 'Ranch Pen', 'Stone Pen', 'Iron Pen', 'Royal Pen', 'Crystal Pen', 'Cosmic Pen', 'Dragon Pen', 'Rainbow Pen', 'Omega Pen', 'Volcano Pen', 'Robo Pen', 'Portal Pen'];
 export const BAR_NAMES = ['', 'Tree Branch', 'Rusty Pipe', 'Steel Bar', 'Gym Rig', 'Chrome Rig', 'Golden Rig', 'Plasma Rig', 'Cosmic Rig', 'Lava Rig', 'Diamond Rig', 'Galaxy Rig', 'Rainbow Rig', 'Omega Rig', 'Thunder Rig', 'Dino Rig', 'Portal Rig'];
 export const xpNeed = level => Math.ceil(4 * Math.pow(1.2, Math.min(level, 45)) * Math.pow(1.1, Math.min(35, Math.max(0, level - 45))) * Math.pow(1.03, Math.max(0, level - 80))); // XP to go from level to level+1
-export const MAX_LEVEL = 160;
+export const MAX_LEVEL = 195;
 export const speedFor = level => 12 + 1.1 * level;             // run speed, units / s
 export const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T','Qa','Qi','Sx','Sp']; let i = -1; while (n >= 1000 && i < 7) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 // Boss speed: at the recommended level you must dodge some slams; 2 levels higher you can get away without dodging.

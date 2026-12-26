@@ -16,10 +16,12 @@ export function buildPlayer() {
   const limb = (x, y, up, lo, w, parts) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, 0); a.add(box(parts[0], w, up, w, 0, -up / 2, 0)); b.position.y = -up; b.add(box(parts[1], w * .92, lo, w * .92, 0, -lo / 2, 0), parts[2]); a.add(b); return { a, b }; };
   const arms = [-1, 1].map(s => { const l = limb(.64 * s, .8, .62, .5, .3, [shirt, skin, ball(skin, .34, .34, .34, 0, -.58, 0)]); torso.add(l.a); return l; });
   const legs = [-1, 1].map(s => { const l = limb(.24 * s, 1.05, .5, .42, .36, [pants, pants, box(shoe, .4, .22, .62, 0, -.45, .1)]); body.add(l.a); return l; });
+  const hand = new THREE.Group(); hand.position.set(0, -.6, .06); hand.rotation.x = 1.35; arms[0].b.add(hand);
   const hold = new THREE.Group(); hold.position.set(0, 2.15, .0); torso.add(hold);
   const st = { ph: 0, mode: '', lean: 0 }; const L = (o, k, v, f) => { o[k] += (v - o[k]) * f; };
-  return { group: root, hold, head, step: 0,
-    update(dt, t, { mode, speed = 0, carrying = false, pull = 0 }) {
+  return { group: root, hold, hand, head, step: 0,
+    update(dt, t, { mode, speed = 0, carrying = false, pull = 0, swing = 0 }) {
+      hand.visible = !carrying && mode !== 'hang' && mode !== 'down';
       const f = 1 - Math.exp(-dt * 14); const A = arms, G = legs;
       eyes.scale.y = (t % 3.3) < .12 ? .1 : 1; hold.rotation.z = Math.sin(t * 9) * .05 * Math.min(1, speed / 10);
       if (mode === 'hang') {
@@ -34,5 +36,6 @@ export function buildPlayer() {
       torso.rotation.y = s * .18 * run; torso.rotation.x = 0; head.rotation.y = -s * .14 * run; head.rotation.x = -.1 * run; mouth.scale.y = .06;
       G.forEach((l, i) => { const q = i ? s : -s, c = i ? Math.cos(st.ph) : -Math.cos(st.ph); l.a.rotation.x = -q * 1.05 * run; l.b.rotation.x = Math.max(0, .35 - c * .9) * run; });
       A.forEach((l, i) => { const e = i ? 1 : -1, q = i ? -s : s; if (carrying) { l.a.rotation.set(0, 0, e * (Math.PI - .22)); l.b.rotation.set(0, 0, e * .45); } else { l.a.rotation.set(-q * 1.2 * run, 0, e * .12); l.b.rotation.set(-1.3 * run - .1, 0, 0); } });
+      if (swing > 0 && !carrying) { const e = 1 - swing, c = e * e * (3 - 2 * e); A[0].a.rotation.set(-2.7 + c * 2.5, 0, -.12 + c * .5); A[0].b.rotation.set(-.25, 0, 0); torso.rotation.y = -.5 + c; }
     } };
 }

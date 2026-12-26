@@ -42,6 +42,14 @@ import dino from './biomes/dino.js';
 import west from './biomes/west.js';
 import carnival from './biomes/carnival.js';
 import robotcity from './biomes/robotcity.js';
+import toybox from './biomes/toybox.js';
+import slime from './biomes/slime.js';
+import crystal from './biomes/crystal.js';
+import { createRaid, raidPet, placeName, RAID_MODELS } from './raid.js';
+import { WEAPONS_3D } from './weapons.js';
+import { buildSmithy, buildEasel } from './smithy.js';
+import { KINDS, guessKind, readDrawing, buildCreature } from './creature.js';
+import { createStudio } from './drawui.js';
 import { LIMITEDS2 } from './limited2.js';
 import { EGGS2 } from './eggs2.js';
 import { HATS2, buildTrail } from './cosmetics.js';
@@ -49,25 +57,27 @@ import { buildPortal, buildArcade } from './portal.js';
 import { createMinigames } from './minigames.js';
 import { watchUpdates } from './update.js';
 import { buildShop, buildHat } from './shop.js';
-const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea, garden, swamp, garage, arcade, waste, warzone, haunted, july4, warehouse, island, ruins, dino, west, carnival, robotcity }, { BIOMES, ALL: SETS, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
+const BY_ID = { forest, farm, jungle, harvest, desert, mountains, snow, christmas, kitchen, mystic, reef, volcano, skylands, space, candy, school, deepsea, garden, swamp, garage, arcade, waste, warzone, haunted, july4, warehouse, island, ruins, dino, west, carnival, robotcity, toybox, slime, crystal }, { BIOMES, POOL: SETS, CUSTOM, SET_OF, HOME, RARITY } = D, PACKS = BIOMES.map(b => BY_ID[b.id]), N = BIOMES.length;
 // The omega of every biome is that biome's boss, shrunk to pet size.
 function bossPet(i) {
   const b = PACKS[i].buildBoss(), g = new THREE.Group(), gems = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.OctahedronGeometry(.17), omegaMat)); b.group.scale.setScalar(3.3 / b.height); g.add(b.group, ...gems);
   let c = Math.random() * 9; for (let k = 0; k < 60; k++) b.update(1 / 30, c += 1 / 30, 'return', 1);   // get up from the sleeping pose
   return { group: g, update(dt, t, moving) { const d = dt * (moving ? 1 : .3); b.update(d, c += d, 'return', 1); gems.forEach((m, k) => { const a = t * 1.3 + k * Math.PI / 2; m.position.set(Math.cos(a) * 1.75, 1.7 + Math.sin(t * 2 + k * 2) * .6, Math.sin(a) * 1.75); m.rotation.y = t * 2; }); } };
 }
-const buildAnimal = id => { const i = SET_OF[id]; return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || MEMES[id] || LIMITEDS[id] || LIMITEDS2[id] || EGGS2[id] || PACKS[i].animals[id])(); };
+const buildAnimal = id => { const i = SET_OF[id]; if (RAID_MODELS[id]) return raidPet(id); if (SETS[i] === CUSTOM) return buildCreature(CUSTOM.animals.find(a => a.id === id).spec); return i < BIOMES.length && BIOMES[i].animals[5].id === id ? bossPet(i) : (EXTRAS[id] || FROSTS[id] || MEMES[id] || LIMITEDS[id] || LIMITEDS2[id] || EGGS2[id] || PACKS[i].animals[id])(); };
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KEY = 'steal-an-egg-v1', isTouch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- save ----------
-const fresh = () => ({ coins: 0, level: 0, xp: 0, pen: 1, bar: 1, slots: [], found: {}, muted: false, uid: 1, steals: 0, best: 0, claimed: {}, hats: {}, hat: null, boost: { soda: 0, coins2: 0, giant: 0, party: 0, fireworks: 0 }, world: 1, best2: D.FIRST2, trail: null, games: {}, luck: false, shield: false, stock: {}, v: 2 });
+const fresh = () => ({ coins: 0, level: 0, xp: 0, pen: 1, bar: 1, slots: [], found: {}, muted: false, uid: 1, steals: 0, best: 0, claimed: {}, hats: {}, hat: null, boost: { soda: 0, coins2: 0, giant: 0, party: 0, fireworks: 0 }, world: 1, best2: D.FIRST2, trail: null, games: {}, luck: false, shield: false, stock: {}, weapons: {}, weapon: null, customs: [], drawn: 0, v: 2 });
 // World order before version 2 of the save, when 'best' was an index into this list.
 const V1 = ['forest', 'farm', 'jungle', 'harvest', 'desert', 'mountains', 'snow', 'christmas', 'kitchen', 'mystic', 'reef', 'volcano', 'skylands', 'space', 'candy', 'school', 'deepsea'];
 let S = fresh();
+// Drawn animals live in the save. They are listed in D.CUSTOM so that the rest of the game treats them like any other animal.
+function listCustoms() { CUSTOM.animals.forEach(a => delete SET_OF[a.id]); CUSTOM.animals = S.customs.map(c => ({ ...c, rarity: 'omega' })); CUSTOM.animals.forEach(a => { SET_OF[a.id] = SETS.length - 1; }); }
 // Slots are matched by animal id, so saves from before biomes were added or reordered still load.
 function load(o) {
-  if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return; const f = fresh(); S = { ...f, ...o, boost: { ...f.boost, ...o.boost }, stock: { ...o.stock }, games: { ...o.games } }; if (S.world !== 2) S.world = 1; if (!o.v) S.best = Math.max(0, BIOMES.findIndex(b => b.id === V1[S.best]));
+  if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return; const f = fresh(); S = { ...f, ...o, boost: { ...f.boost, ...o.boost }, stock: { ...o.stock }, games: { ...o.games }, weapons: { ...o.weapons }, customs: Array.isArray(o.customs) ? o.customs : [] }; listCustoms(); if (S.world !== 2) S.world = 1; if (!o.v) S.best = Math.max(0, BIOMES.findIndex(b => b.id === V1[S.best]));
   S.slots = S.slots.filter(s => s.a in SET_OF).map(s => ({ uid: s.uid, a: s.a, b: SET_OF[s.a], left: s.left }));
   for (const id in S.found) if (SET_OF[id] < D.FIRST2) S.best = Math.max(S.best, SET_OF[id]); else if (SET_OF[id] < N) S.best2 = Math.max(S.best2, SET_OF[id]);
 }
@@ -91,7 +101,7 @@ const plane = (c, w, l, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGe
 const lawn = plane('#7cc25a', 420, 160, 0, 0, 80); scene.add(lawn);
 const fx = createFX(scene), home = buildHome(); home.setPenLevel(S.pen); home.setBarLevel(S.bar); scene.add(home.group);
 const shop = buildShop(); scene.add(shop.group);
-const portal = buildPortal(), hut = buildArcade(); scene.add(portal.group, hut.group); const solids = () => [...home.colliders, ...shop.colliders, ...portal.colliders, ...hut.colliders];
+const portal = buildPortal(), hut = buildArcade(); scene.add(portal.group, hut.group); const smithy = buildSmithy(), easel = buildEasel(); scene.add(smithy.group, easel.group); const solids = () => [...smithy.colliders, ...easel.colliders, ...home.colliders, ...shop.colliders, ...portal.colliders, ...hut.colliders];
 const stars = (() => { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.39996, y = .08 + .9 * (i / n), q = Math.sqrt(1 - y * y); p.set([Math.cos(a) * q * 330, y * 330, Math.sin(a) * q * 330], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); m.frustumCulled = false; scene.add(m); return m; })();
 
 // ---------- biomes, bosses, nests ----------
@@ -103,7 +113,7 @@ const zones = BIOMES.map((B, i) => {
 });
 // Scenery and bosses are built when the player gets near (see buildAhead), which saves memory on tablets.
 // World 2 draws the same kind of packs W2.scale times bigger.
-let world = S.world, act = [];   // act = the zones of the world the player is in
+let raid = null, world = S.world, act = [];   // act = the zones of the world the player is in
 const bigBoss = (m, s) => { if (s === 1) return m; const g = new THREE.Group(); m.group.scale.multiplyScalar(s); g.add(m.group); return { group: g, radius: m.radius * 1.3, height: m.height * s, update: (...a) => m.update(...a) }; };
 function buildZone(z) { if (z.sc) return; const s = z.B.s; z.sc = PACKS[z.i].buildScenery(); z.sc.group.scale.setScalar(s); z.g.add(z.sc.group); z.cols = z.sc.colliders.map(c => c.r !== undefined ? { x: c.x * s, z: c.z * s + z.B.z0, r: c.r * s } : { x: c.x * s, z: c.z * s + z.B.z0, hx: c.hx * s, hz: c.hz * s }); z.boss.model = bigBoss(PACKS[z.i].buildBoss(), s); z.boss.model.group.visible = false; z.boss.model.group.position.set(z.boss.x, 0, z.boss.z); scene.add(z.boss.model.group); }
 // Leaving a world gives its scenery back to the graphics card.
@@ -131,10 +141,10 @@ function refreshEggs(luck = 1) {
 function byRank(top) {
   top.sort((a, b) => (b.r === 'omega') - (a.r === 'omega') || a.z.i - b.z.i); return top;
 }
-function announceEggs(top) { const seen = new Set(); let n = 0; for (const { z, r } of top) { const key = z.i + r; if (seen.has(key) || n >= 4) continue; seen.add(key); n++; ui.announce({ text: `${RARITY[r].name} egg spawned ${z.B.id === 'july4' ? 'at' : z.B.id === 'island' ? 'on' : 'in'} ${['skylands', 'space', 'candy', 'school', 'island', 'dino', 'robotcity'].includes(z.B.id) ? '' : 'the '}${z.B.name}!`, sub: r === 'omega' ? `Hatch it to get the boss: ${D.bossShort(z.B)}` : `Guarded by ${z.B.bossName}`, rarity: r }); } }
+function announceEggs(top) { const seen = new Set(); let n = 0; for (const { z, r } of top) { const key = z.i + r; if (seen.has(key) || n >= 4) continue; seen.add(key); n++; ui.announce({ text: `${RARITY[r].name} egg spawned ${placeName(z.B)}!`, sub: r === 'omega' ? `Hatch it to get the boss: ${D.bossShort(z.B)}` : `Guarded by ${z.B.bossName}`, rarity: r }); } }
 // Everything outside the gate that changes with the world. The base, pen and bar stay.
 function enterWorld(w) {
-  zones.forEach(z => { if (z.B.world !== w) dropZone(z); }); S.world = world = w; act = zones.filter(z => z.B.world === w); buildZone(act[0]); buildZone(act[1]);
+  raid?.clear(); zones.forEach(z => { if (z.B.world !== w) dropZone(z); }); S.world = world = w; act = zones.filter(z => z.B.world === w); buildZone(act[0]); buildZone(act[1]);
   const top = []; act.forEach(z => z.spots.forEach(s => { if (s.roll) spawnEgg(z, s, s.roll); const r = s.egg?.rarity; if (r === 'secret' || r === 'omega') top.push({ z, r }); })); topEggs = byRank(top);
   endFloor.position.z = D.worldEnd(w) - 100; endWall.position.z = D.worldEnd(w); endWall.scale.x = w === 2 ? 1.5 : 1; lawn.material.color.set(w === 2 ? '#8d86d6' : '#7cc25a'); portal.setWorld(w);
 }
@@ -173,7 +183,7 @@ const setDone = i => SETS[i].animals.every(a => S.found[a.id]);
 function hatch(s) {
   s.left = 0; addLive(s); const L = live.get(s.uid), a = animalOf(s), isNew = !S.found[a.id]; S.found[a.id] = (S.found[a.id] || 0) + 1;
   fx.confetti(V(L.x, 2, L.z)); audio.play('crack'); audio.play('hatch', { rarity: a.rarity });
-  ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b].name, income: D.incomeOf(s.b, a), isNew });
+  ui.hatch({ id: a.id, name: a.name, rarity: a.rarity, biomeName: SETS[s.b] === CUSTOM ? 'Drawn by you' : SETS[s.b].name, income: D.incomeOf(s.b, a), isNew });
   if (isNew && !SETS[s.b].hidden && setDone(s.b)) { ui.toast(`${SETS[s.b].name} index complete! Claim your coins`, 'gold'); audio.play('levelup'); } save();
 }
 
@@ -199,33 +209,37 @@ function buy(id) {
   ui.toast(it.kind === 'egg' ? `${it.name} is in your pen` : `${it.name} bought`, 'gold'); save();
 }
 // Small pictures of the real 3D animals for the menus.
-const shots = {}; let studio = null;
+const shots = {}; let booth = null;
 function portrait(id) {
-  if (id in shots) return shots[id]; if (!(id in SET_OF) && !HATS2[id]) return '';
-  try {
-    if (!studio) { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(176, 176); r.toneMapping = THREE.ACESFilmicToneMapping; const sc = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e0', 2.6); l.position.set(3, 5, 6); sc.add(new THREE.HemisphereLight('#ffffff', '#9a8fb0', 2.1), l); studio = { r, sc, cam: new THREE.PerspectiveCamera(28, 1, .1, 60) }; }
-    const m = HATS2[id] ? { group: group(HATS2[id]()), update() {} } : buildAnimal(id), { r, sc, cam: c } = studio; for (let i = 0; i < 4; i++) m.update(.016, 1 + i * .016, false); m.group.rotation.y = id === 'robosnowman' ? -.05 : .5; sc.add(m.group); const b = new THREE.Box3().setFromObject(m.group), q = b.getCenter(V(0, 0, 0)), h = Math.min(4.2, Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * .92));
-    c.position.set(q.x, q.y + h * .25, q.z + h * 2.5); c.lookAt(q); r.render(sc, c); shots[id] = r.domElement.toDataURL('image/png'); sc.remove(m.group);
-  } catch { shots[id] = ''; } return shots[id];
+  if (id in shots) return shots[id]; if (!(id in SET_OF) && !HATS2[id] && !WEAPONS_3D[id]) return '';
+  try { return shots[id] = snap(WEAPONS_3D[id] ? weaponPose(id) : HATS2[id] ? { group: group(HATS2[id]()), update() {} } : buildAnimal(id), WEAPONS_3D[id] ? .25 : id === 'robosnowman' ? -.05 : .5); } catch { return shots[id] = ''; }
+}
+const weaponPose = id => { const m = WEAPONS_3D[id](); m.rotation.z = -.7; return { group: group(m), update() {} }; };
+function snap(m, ry) {
+  {
+    if (!booth) { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(176, 176); r.toneMapping = THREE.ACESFilmicToneMapping; const sc = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e0', 2.6); l.position.set(3, 5, 6); sc.add(new THREE.HemisphereLight('#ffffff', '#9a8fb0', 2.1), l); booth = { r, sc, cam: new THREE.PerspectiveCamera(28, 1, .1, 60) }; }
+    const { r, sc, cam: c } = booth; for (let i = 0; i < 4; i++) m.update(.016, 1 + i * .016, false); m.group.rotation.y = ry; sc.add(m.group); const b = new THREE.Box3().setFromObject(m.group), q = b.getCenter(V(0, 0, 0)), h = Math.min(4.2, Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * .92));
+    c.position.set(q.x, q.y + h * .25, q.z + h * 2.5); c.lookAt(q); r.render(sc, c); const u = r.domElement.toDataURL('image/png'); sc.remove(m.group); return u;
+  }
 }
 const ui = createUI({
-  portrait, onBuy: buy, onEquip: equip, onGames() { openGames(); },
+  portrait, onBuy: buy, onEquip: equip, onWeapon(id) { const w = D.WEAPONS.find(q => q.id === id); if (!w) return; if (S.weapons[id]) { S.weapon = S.weapon === id ? null : id; audio.play('click'); } else { if (S.coins < w.price) return audio.play('error'); S.coins -= w.price; S.weapons[id] = true; S.weapon = id; audio.play('upgrade'); ui.toast(`${w.name} is in your hand`, 'gold'); } save(); }, onGames() { openGames(); },
   onClaim(id) { const i = SETS.findIndex(q => q.id === id); if (i < 0 || SETS[i].hidden || S.claimed[id] || !setDone(i)) return; const v = D.claimReward(i); S.claimed[id] = true; S.coins += v; audio.play('levelup'); audio.play('coin'); fx.confetti(V(P.x, 3, P.z)); ui.toast(`+${D.fmt(v)} coins for the ${SETS[i].name} index`, 'gold'); save(); },
   onStart() { started = true; stayAwake(); audio.init(); audio.setMuted(S.muted); audio.music('home'); setTimeout(() => announceEggs(topEggs), 3500); ui.toast(S.steals ? 'Welcome back' : 'Follow the arrow into the forest and steal an egg', 'info'); },
   onInteract() { interact(); },
   onUpgradePen() { const c = D.penCost(S.pen); if (S.pen >= D.MAX_PEN || S.coins < c) return audio.play('error'); S.coins -= c; S.pen++; home.setPenLevel(S.pen); audio.play('upgrade'); fx.confetti(V(HOME.pen.x, 3, HOME.pen.z)); ui.toast(`${D.PEN_NAMES[S.pen]}: ${D.penSlots(S.pen)} spaces`, 'gold'); save(); },
   onUpgradeBar() { const c = D.barCost(S.bar); if (S.bar >= D.MAX_BAR || S.coins < c) return audio.play('error'); S.coins -= c; S.bar++; home.setBarLevel(S.bar); audio.play('upgrade'); fx.confetti(V(HOME.bar.x, 4, HOME.bar.z)); ui.toast(`${D.BAR_NAMES[S.bar]}: ${D.BAR_XP[S.bar]} XP per pull-up`, 'gold'); save(); },
   onLeaveBar() { leaveBar(); },
-  onSell(uid) { const k = S.slots.findIndex(s => s.uid === uid), s = S.slots[k]; if (!s || s.left > 0) return; const v = D.sellPrice(s.b, animalOf(s)), L = live.get(uid); S.coins += v; S.slots.splice(k, 1); fx.floatText(V(L.x, 3, L.z), '+' + D.fmt(v), '#ffd23c', 1.4); scene.remove(L.g); live.delete(uid); audio.play('coin'); save(); },
+  onSell(uid) { const k = S.slots.findIndex(s => s.uid === uid), s = S.slots[k]; if (!s || s.left > 0) return; const v = D.sellPrice(s.b, animalOf(s)), L = live.get(uid); S.coins += v; S.slots.splice(k, 1); if (SETS[s.b] === CUSTOM) { S.customs = S.customs.filter(c => c.id !== s.a); listCustoms(); } fx.floatText(V(L.x, 3, L.z), '+' + D.fmt(v), '#ffd23c', 1.4); scene.remove(L.g); live.delete(uid); audio.play('coin'); save(); },
   onMute(b) { S.muted = b; audio.setMuted(b); save(); },
-  onReset() { setCarry(null); live.forEach(L => scene.remove(L.g)); live.clear(); S = { ...fresh(), muted: S.muted }; home.setPenLevel(1); home.setBarLevel(1); wearHat(); wearTrail(); if (world !== 1) enterWorld(1); session = 0; if (P.mode === 'bar') leaveBar(); if (chaser) endChase(); goHome(); save(); ui.openPanel(null); },
+  onReset() { setCarry(null); live.forEach(L => scene.remove(L.g)); live.clear(); S = { ...fresh(), muted: S.muted }; listCustoms(); raid.clear(); raid.hp = 100; home.setPenLevel(1); home.setBarLevel(1); wearHat(); wearTrail(); if (world !== 1) enterWorld(1); session = 0; if (P.mode === 'bar') leaveBar(); if (chaser) endChase(); goHome(); save(); ui.openPanel(null); },
 });
 function uiState() {
   const c = P.carry, ctx = shopCtx(), mult = earnMult();
   const pen = S.slots.map(s => { const a = animalOf(s), H = RARITY[a.rarity].hatch, egg = s.left > 0; return { uid: s.uid, id: a.id, kind: egg ? 'egg' : 'animal', name: egg ? SETS[s.b].name + (s.b < N ? ' egg' : '') : a.name, rarity: a.rarity, biome: s.b, income: D.incomeOf(s.b, a), sell: D.sellPrice(s.b, a), hatch01: 1 - s.left / H, secondsLeft: s.left / D.hatchSpeed(S.pen) }; });
   return { coins: S.coins, incomePerSec: ctx.income, multiplier: mult, sessionEarned: session, level: S.level, xp: S.xp, xpNeed: D.xpNeed(S.level), speed: topSpeed(), penLevel: S.pen, barLevel: S.bar, penUsed: S.slots.length, penSlots: D.penSlots(S.pen),
     penCost: S.pen >= D.MAX_PEN ? null : D.penCost(S.pen), barCost: S.bar >= D.MAX_BAR ? null : D.barCost(S.bar), world, boosts: S.boost, zoneName: zone < 0 ? (world === 2 ? 'Home, World 2' : 'Home') : BIOMES[zone].name, carrying: c ? { biomeName: BIOMES[c.b].name, rarity: c.rarity, colors: BIOMES[c.b].egg } : null,
-    pen, earners: pen.filter(p => p.kind === 'animal').sort((a, b) => b.income - a.income), found: S.found, claimed: S.claimed, muted: S.muted, shield: S.shield, cycleLeft: cycle, night: cycle < D.NIGHT,
+    pen, earners: pen.filter(p => p.kind === 'animal').sort((a, b) => b.income - a.income), found: S.found, claimed: S.claimed, muted: S.muted, weapons: S.weapons, weapon: S.weapon, shield: S.shield, cycleLeft: cycle, night: cycle < D.NIGHT,
     shop: D.SHOP.filter(it => !gone(it) && (!it.w || it.w === world)).map(it => ({ id: it.id, limited: it.limited, tag: it.tag, earns: it.earns, stock: it.stock, left: stockLeft(it), until: it.until ? (it.until - Date.now()) / 1000 : 0, kind: it.kind, name: it.name, desc: it.desc, price: it.price(ctx), owned: !!S.hats[it.id], equipped: S.hat === it.id || S.trail === it.id, active: S.boost[it.id] || (it.id === 'luck' && S.luck || it.id === 'shield' && S.shield ? -1 : 0), blocked: blocked(it) })) };
 }
 let session = 0; const topSpeed = () => D.speedFor(S.level) * (S.boost.soda > 0 ? 1.25 : 1), earnMult = () => (S.boost.coins2 > 0 ? 2 : 1) * (S.boost.party > 0 ? 3 : 1);
@@ -235,6 +249,20 @@ const games = createMinigames({ best: () => S.games, portrait, fmt: D.fmt, sound
   // a good round pays about 30 seconds of what the pen earns
   onScore(id, score) { const n = clamp(Math.floor(score) || 0, 0, 200), coins = Math.max(n * 5, Math.round(income() * n * .5)), record = n > (S.games[id] || 0); if (record) S.games[id] = n; S.coins += coins; save(); return { coins, record }; } });
 function openGames() { if (!started || chaser || P.mode !== 'play') return; ui.openPanel(null); for (const k in keys) keys[k] = false; games.open(); }
+
+// ---------- world bosses ----------
+raid = createRaid({ scene, fx, audio, ui, P, S: () => S, act: () => act, world: () => world, started: () => started, paused: () => !!ui.panelOpen || games.isOpen || studio.isOpen, chased: () => !!chaser, shake: n => { shake = Math.max(shake, n); },
+  win(a, step) { if (step === 'down') { ui.zoneBanner('You won!', `${a.name} is yours now. It is waiting in your pen`, '#ffd23c'); audio.play('levelup'); return; } addEgg(SET_OF[a.id], a.rarity, a.id); S.slots[S.slots.length - 1].left = .4; save(); } });
+
+// ---------- drawing studio ----------
+const drawPrice = () => D.DRAW.price(S.drawn - D.DRAW.free);
+const studio = createStudio({ state: () => ({ free: Math.max(0, D.DRAW.free - S.drawn), price: drawPrice(), coins: S.coins, full: penFull() }), kinds: KINDS, guess: guessKind, read: readDrawing, portrait: spec => snap(buildCreature(spec), .5), maxIncome: D.DRAW.maxIncome, maxName: D.DRAW.maxName, fmt: D.fmt, sound: n => audio.play(n), onClose() {},
+  // one drawing at a time: three free ones, then each is paid for
+  submit({ name, income, spec }) {
+    const cost = S.drawn < D.DRAW.free ? 0 : drawPrice(); if (penFull() || S.coins < cost) { audio.play('error'); return false; } S.coins -= cost; S.drawn++;
+    const c = { id: 'draw' + S.uid, name: String(name || '').trim().slice(0, D.DRAW.maxName) || 'My Animal', income: clamp(Math.floor(income) || 1, 1, D.DRAW.maxIncome), spec }; S.customs.push(c); listCustoms(); addEgg(SETS.length - 1, 'omega', c.id); S.slots[S.slots.length - 1].left = .4; save(); return true;
+  } });
+function openStudio() { if (!started || chaser || P.mode !== 'play') return; ui.openPanel(null); for (const k in keys) keys[k] = false; studio.open(); }
 
 // ---------- portal ----------
 let portalCool = 0;
@@ -269,8 +297,8 @@ function rep() {
 
 // ---------- input ----------
 const keys = {}; const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (MOVE.includes(e.code) || e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyE') interact(); if (e.code === 'Space') leaveBar(); });
-addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (MOVE.includes(e.code) || e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyE') interact(); if (e.code === 'Space' || e.code === 'KeyF') { if (P.mode === 'bar') leaveBar(); else if (!games.isOpen && !studio.isOpen) raid.held = true; } });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyF') raid.held = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let drag = null; const cv = $('c');
 cv.addEventListener('pointerdown', e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} });
 cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; yaw -= (e.clientX - drag.x) * .0055; pitch = clamp(pitch + (e.clientY - drag.y) * .004, .12, 1.2); drag.x = e.clientX; drag.y = e.clientY; dragT = 1.4; swing = 0; });
@@ -290,7 +318,7 @@ function collide(list) {
 // ---------- waypoint arrow ----------
 const arrow = group(cone(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), 1, 1.8, 0, 0, 0, 4)); arrow.children[0].rotation.x = Math.PI; arrow.add(torus(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), 1.5, .1, 0, -2.2, 0)); arrow.children[1].rotation.x = Math.PI / 2; scene.add(arrow);
 const guide = group(cone(mat('#ffd23c', { emissive: '#ff9d1c', ei: .7 }), .4, 1.1, 0, 0, 0, 4)); guide.children[0].rotation.x = Math.PI / 2; scene.add(guide);
-function target() { if (P.mode !== 'play') return null; if (P.carry) return P.z < 0 ? { x: 0, z: Math.abs(P.x) > 5 ? Math.min(4, Math.max(P.z + 8, zones[P.carry.b].n.z + 25 * zones[P.carry.b].B.s)) : 4 } : HOME.pen; if (S.steals === 0) return act[0].n; if (S.level === 0) return HOME.bar; if (!S.slots.length && !Object.keys(S.found).length) return act[0].n; return null; }
+function target() { if (P.mode !== 'play') return null; if (P.carry) return P.z < 0 ? { x: 0, z: Math.abs(P.x) > 5 ? Math.min(4, Math.max(P.z + 8, zones[P.carry.b].n.z + 25 * zones[P.carry.b].B.s)) : 4 } : HOME.pen; if (S.steals === 0) return act[0].n; if (S.level === 0) return HOME.bar; if (!S.slots.length && !Object.keys(S.found).length) return act[0].n; return raid.target; }
 
 // ---------- boss ----------
 function bossUpdate(z, dt) {
@@ -317,10 +345,11 @@ const dark = new THREE.Color('#141a3e'), cSun = new THREE.Color(), sunDay = new 
 function step(dt) {
   time += dt; tickEggs(time);
   if (started) { for (const b in S.boost) S.boost[b] = Math.max(0, S.boost[b] - dt); cycle -= dt; const n = cycle <= 5 ? Math.max(1, Math.ceil(cycle)) : 0; if (n !== counted) { counted = n; ui.countdown(n || null); if (n) audio.play('click'); }
+    raid.update(dt, time);
     if (cycle <= 0) { cycle = D.CYCLE; counted = 0; ui.countdown(null); topEggs = refreshEggs(S.luck ? 2 : 1); S.luck = false; audio.play('levelup'); ui.toast('Good morning! Every nest has new eggs', 'good'); announceEggs(topEggs); } }
   night += ((started && cycle < D.NIGHT ? 1 : 0) - night) * Math.min(1, dt * .9);
   hintT -= dt; P.barCool -= dt; P.slow -= dt; dragT -= dt; portalCool -= dt;
-  const inp = started && !games.isOpen && (!ui.panelOpen || chaser) ? moveInput() : null, top = topSpeed(), max = (P.z > 2 && !chaser ? Math.min(top, 17) : top) * (P.slow > 0 ? .5 : 1) * (world === 2 && P.carry && P.z < 2 ? D.W2.carry : 1);
+  const inp = started && !games.isOpen && !studio.isOpen && (!ui.panelOpen || chaser) ? moveInput() : null, top = topSpeed(), max = (P.z > 2 && !chaser ? Math.min(top, 17) : top) * (P.slow > 0 ? .5 : 1) * (world === 2 && P.carry && P.z < 2 ? D.W2.carry : 1);
   let pm = 'idle';
   if (P.mode === 'play') {
     let wx = 0, wz = 0; if (inp) { const s = Math.sin(yaw), c = Math.cos(yaw); wx = inp.x * c - inp.y * s; wz = -inp.x * s - inp.y * c; }
@@ -332,8 +361,8 @@ function step(dt) {
     pm = P.spd > .6 ? 'run' : 'idle'; if (P.barCool < 0 && started && !P.carry && Math.hypot(P.x - HB.x, P.z - HB.z) < 2.2) enterBar(); else if (portalCool < 0 && started && near(portal.trigger, portal.trigger.r)) usePortal();
   } else if (P.mode === 'bar') { pm = 'hang'; const R = D.repTime(S.bar), a = P.t % R; P.t += dt; if (Math.floor(P.t / R) > Math.floor((P.t - dt) / R)) rep(); P.pull = (1 - Math.cos(a / R * Math.PI * 2)) / 2; P.x = HB.x; P.z = HB.z; P.ry = 0; P.spd = 0; if (!inp) armed = true; else if (armed && P.t > .5) leaveBar(); }
   else if (P.mode === 'warp') { P.t += dt; P.spd = 0; P.ry += dt * 14; $('fade').style.opacity = 1; if (P.t > .75) arrive(); }
-  else if (P.mode === 'down') { pm = 'down'; P.t += dt; P.spd = 0; $('fade').style.opacity = P.t > 1.1 ? 1 : 0; if (P.t > 1.6) { goHome(); endChase(); camPos.set(0, 10, 34); audio.music('home'); $('fade').style.opacity = 0; ui.toast('The egg got away. Pull-ups make you faster!', 'info'); } }
-  const g = P.m.group; g.position.set(P.x, P.mode === 'bar' ? HB.y - 2 - (1.18 - P.pull * .84) : 0, P.z); g.rotation.y = P.ry; g.scale.setScalar(g.scale.x + ((S.boost.giant > 0 && P.mode !== 'bar' ? 2.4 : 1) - g.scale.x) * Math.min(1, dt * 7)); P.m.update(dt, time, { mode: pm, speed: P.spd, carrying: !!P.carry, pull: P.pull }); P.m.head.getObjectByName('hat')?.userData.tick?.(time); trail?.update(dt, time, { x: P.x, z: P.z, ry: P.ry, speed: P.mode === 'play' ? P.spd : 0 });
+  else if (P.mode === 'down') { pm = 'down'; P.t += dt; P.spd = 0; $('fade').style.opacity = P.t > 1.1 ? 1 : 0; if (P.t > 1.6) { goHome(); endChase(); camPos.set(0, 10, 34); audio.music('home'); $('fade').style.opacity = 0; ui.toast(P.ko ? 'Better weapons hit harder. Try again!' : 'The egg got away. Pull-ups make you faster!', 'info'); P.ko = null; raid.hp = 100; } }
+  const g = P.m.group; g.position.set(P.x, P.mode === 'bar' ? HB.y - 2 - (1.18 - P.pull * .84) : 0, P.z); g.rotation.y = P.ry; g.scale.setScalar(g.scale.x + ((S.boost.giant > 0 && P.mode !== 'bar' ? 2.4 : 1) - g.scale.x) * Math.min(1, dt * 7)); P.m.update(dt, time, { mode: pm, speed: P.spd, carrying: !!P.carry, pull: P.pull, swing: P.swing }); P.m.head.getObjectByName('hat')?.userData.tick?.(time); trail?.update(dt, time, { x: P.x, z: P.z, ry: P.ry, speed: P.mode === 'play' ? P.spd : 0 });
   if (P.mode === 'play' && P.m.step) { audio.play('step', { zone: zone < 0 ? -1 : BIOMES[zone].tune }); if (P.spd > 16) fx.dust(V(P.x, .2, P.z)); }
 
   // zone
@@ -346,9 +375,9 @@ function step(dt) {
   for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; if ((h.t -= dt) > 0) continue; hazards.splice(i, 1); audio.play('slam'); fx.ring(V(h.x, .2, h.z), h.c, 7); fx.burst(V(h.x, .5, h.z), { color: h.c, count: 24, speed: 10, size: .5 }); if (P.mode === 'play' && Math.hypot(P.x - h.x, P.z - h.z) < h.r && !(S.boost.giant > 0)) { P.slow = .9; shake = .8; fx.floatText(V(P.x, 4.5, P.z), 'Slowed!', '#ff5a4a', 1.4); } }
   // pen
   const b = penB(); if (P.carry && P.mode === 'play' && P.x > b.x0 && P.x < b.x1 - .5 && P.z > b.z0 && P.z < b.z1) placeEgg();
-  if (P.mode === 'play' && !pr) { if (near(HOME.penBoard, 4)) { pr = 'Upgrade your pen'; action = () => ui.openPanel('pen'); } else if (near(HOME.barBoard, 4)) { pr = 'Upgrade the pull-up bar'; action = () => ui.openPanel('bar'); } else if (near(shop.trigger, 3.6)) { pr = 'Open the shop'; action = () => ui.openPanel('shop'); } else if (near(hut.trigger, 3.6)) { pr = 'Play mini games'; action = openGames; } }
+  if (P.mode === 'play' && !pr) { if (near(HOME.penBoard, 4)) { pr = 'Upgrade your pen'; action = () => ui.openPanel('pen'); } else if (near(HOME.barBoard, 4)) { pr = 'Upgrade the pull-up bar'; action = () => ui.openPanel('bar'); } else if (near(shop.trigger, 3.6)) { pr = 'Open the shop'; action = () => ui.openPanel('shop'); } else if (near(hut.trigger, 3.6)) { pr = 'Play mini games'; action = openGames; } else if (near(smithy.trigger, 3.8)) { pr = 'Open the weapon shop'; action = () => ui.openPanel('arms'); } else if (near(easel.trigger, 3.6)) { pr = 'Draw an animal'; action = openStudio; } }
   if (ui.panelOpen === 'pen' && !near(HOME.penBoard, 9) || ui.panelOpen === 'bar' && !near(HOME.barBoard, 9)) ui.openPanel(null);
-  if (ui.panelOpen || games.isOpen) pr = null; if (pr !== prompt) ui.prompt(prompt = pr);
+  if (ui.panelOpen || games.isOpen || studio.isOpen) pr = null; if (pr !== prompt) ui.prompt(prompt = pr);
   for (const s of [...S.slots]) { const L = live.get(s.uid); if (s.left > 0) { s.left -= dt * D.hatchSpeed(S.pen); if (L.spin) L.spin.rotation.y = time * 1.6; L.g.rotation.z = Math.sin(time * (s.left < 2 ? 34 : 6)) * (s.left < 2 ? .16 : .05); if (s.left <= 0) hatch(s); }
     else { L.wait -= dt; let mv = false; if (L.wait < 0) { const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz); if (d < .3) { L.wait = 1 + Math.random() * 3; L.tx = b.x0 + 2 + Math.random() * (b.x1 - b.x0 - 4); L.tz = b.z0 + 6.5 + Math.random() * (b.z1 - b.z0 - 10); } else { mv = true; const v = Math.min(d, 2.6 * dt); L.x += dx / d * v; L.z += dz / d * v; L.ry += wrap(Math.atan2(dx, dz) - L.ry) * Math.min(1, dt * 6); } } const dance = S.boost.party > 0; L.g.position.set(L.x, dance ? Math.abs(Math.sin(time * 6 + s.uid)) * 1.1 : 0, L.z); L.g.rotation.y = dance ? time * 5 + s.uid : L.ry; L.g.visible = P.z > -110; if (L.g.visible) L.m.update(dt, time, mv); } }
   if ((incT += dt) > 1) { incT -= 1; const inc = income() * earnMult(); if (inc && started) { S.coins += inc; session += inc; if (P.z > -10) { const own = S.slots.filter(s => s.left <= 0), s = own[Math.floor(Math.random() * own.length)], L = live.get(s.uid); fx.floatText(V(L.x, 3.4, L.z), '+' + D.fmt(D.incomeOf(s.b, animalOf(s)) * earnMult()), '#ffd23c', .9); } } }
@@ -358,18 +387,19 @@ function step(dt) {
   if ((saveT += dt) > 5) { saveT = 0; if (started) save(); }
   // arrow
   const tg = started ? target() : null; arrow.visible = guide.visible = !!tg; if (tg) { arrow.position.set(tg.x, 6.5 + Math.sin(time * 4) * .5, tg.z); arrow.rotation.y = time * 2; const a = Math.atan2(tg.x - P.x, tg.z - P.z); guide.position.set(P.x + Math.sin(a) * 2.6, .5, P.z + Math.cos(a) * 2.6); guide.rotation.y = a; guide.visible = Math.hypot(tg.x - P.x, tg.z - P.z) > 8; }
-  home.group.visible = P.z > -210; shop.group.visible = portal.group.visible = hut.group.visible = home.group.visible; if (home.group.visible) { shop.update(time, dt); portal.update(time, dt); hut.update(time, dt); } if (home.group.visible) home.update(time, dt, { workout: P.mode === 'bar', pull: P.pull });
+  home.group.visible = P.z > -210; shop.group.visible = portal.group.visible = hut.group.visible = smithy.group.visible = easel.group.visible = home.group.visible; if (home.group.visible) { shop.update(time, dt); portal.update(time, dt); hut.update(time, dt); smithy.update(time, dt); easel.update(time, dt); } if (home.group.visible) home.update(time, dt, { workout: P.mode === 'bar', pull: P.pull });
   audio.update(dt);
 
   // camera + light
   const cd = chaser ? Math.hypot(P.x - chaser.x, P.z - chaser.z) : 99; let dist = zoom * (1 + (P.m.group.scale.x - 1) * .5) * (world === 2 && P.z < -4 ? 1.15 : 1), pt = pitch; if (chaser && chaser.state === 'chase') { dist = clamp(cd - chaser.model.radius - 1.5, 7, zoom); pt = Math.max(pitch, .36); }
+  const tall = raid.see(dt); dist += tall * .8; const eye = 2.7 + tall * .33; if (tall > .5) pt = Math.min(pt, Math.asin(Math.min(1, 5.6 / dist)));   // low enough to fit under gates
   if (!started) { const a = time * .1; camPos.lerp(V(Math.sin(a) * 26, 15, 22 + Math.cos(a) * 26), Math.min(1, dt * 2)); look.lerp(V(0, 3, 14), .1); }
   else if (P.mode === 'bar') { camPos.lerp(V(HB.x - 5.5, 5.4, HB.z + 10.5), Math.min(1, dt * 4)); look.lerp(V(HB.x, 3.6, HB.z), Math.min(1, dt * 6)); }
-  else { const h = Math.cos(pt) * dist, q = Math.min(1, dt * 11); const w = sideX(P.z); camPos.lerp(V(clamp(P.x + Math.sin(yaw) * h, -w, w), 2.4 + Math.sin(pt) * dist, Math.min(P.z + Math.cos(yaw) * h, 66)), q); look.lerp(V(P.x, 2.7, P.z), Math.min(1, dt * 16)); }
+  else { const h = Math.cos(pt) * dist, q = Math.min(1, dt * 11); const w = sideX(P.z); camPos.lerp(V(clamp(P.x + Math.sin(yaw) * h, -w, w), 2.4 + Math.sin(pt) * dist, Math.min(P.z + Math.cos(yaw) * h, 66)), q); look.lerp(V(P.x, eye, P.z), Math.min(1, dt * 16)); }
   shake = Math.max(0, shake - dt * 1.8); cam.position.copy(camPos).add(V((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0)); cam.lookAt(look);
   const fov = (cam.aspect < 1 ? 70 : 58) + clamp((P.spd - 14) * .45, 0, 16); if (Math.abs(fov - cam.fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
   fx.speedLines(clamp((P.spd - 20) / 32, 0, 1)); fx.update(dt, cam);
-  const Z = zone < 0 ? world === 2 ? { sky: '#a88cff', fog: '#d6c4ff', ground: '#8d86d6' } : { sky: '#a9dcf0', fog: '#cdebe0', ground: '#7cc25a' } : BIOMES[zone], lf = Math.min(1, dt * 2); scene.background.lerp(cBg.set(Z.sky).lerp(dark, night * .92), lf * 2); scene.fog.color.lerp(cFog.set(Z.fog).lerp(dark, night * .85), lf * 2); sun.intensity = 2.5 - night * 1.7; sun.color.copy(cSun.copy(sunDay).lerp(sunNight, night)); hemi.intensity = 1.55 - night * .75; stars.material.opacity = Math.max(night, ['space', 'haunted', 'july4', 'carnival', 'robotcity'].includes(BIOMES[zone]?.id) ? .8 : 0); stars.visible = stars.material.opacity > .02; stars.position.copy(cam.position); hemi.groundColor.lerp(cG.set(Z.ground), lf);
+  const Z = zone < 0 ? world === 2 ? { sky: '#a88cff', fog: '#d6c4ff', ground: '#8d86d6' } : { sky: '#a9dcf0', fog: '#cdebe0', ground: '#7cc25a' } : BIOMES[zone], lf = Math.min(1, dt * 2); scene.background.lerp(cBg.set(Z.sky).lerp(dark, night * .92), lf * 2); scene.fog.color.lerp(cFog.set(Z.fog).lerp(dark, night * .85), lf * 2); sun.intensity = 2.5 - night * 1.7; sun.color.copy(cSun.copy(sunDay).lerp(sunNight, night)); hemi.intensity = 1.55 - night * .75; stars.material.opacity = Math.max(night, ['space', 'haunted', 'july4', 'carnival', 'robotcity', 'slime', 'crystal'].includes(BIOMES[zone]?.id) ? .8 : 0); stars.visible = stars.material.opacity > .02; stars.position.copy(cam.position); hemi.groundColor.lerp(cG.set(Z.ground), lf);
   sun.target.position.set(P.x, 0, P.z - 6); sun.position.set(P.x + 34, 66, P.z + 30);
   if ((uiT += dt) > .1) { uiT = 0; ui.update(uiState()); if (P.mode === 'bar') ui.workout({ level: S.level, xp: S.xp, need: D.xpNeed(S.level), speed: D.speedFor(S.level), reps: P.reps, xpPerRep: D.BAR_XP[S.bar], barName: D.BAR_NAMES[S.bar] }); if (chaser && P.mode === 'play') ui.chase({ boss: BIOMES[chaser.i].bossName, dist: cd, danger: clamp(1 - (cd - 5) / 45, 0, 1), toHome: Math.max(0, -P.z) }); }
 }
@@ -383,7 +413,7 @@ function render() {
 let last = performance.now(), slowT = 0;
 function frame(now) { const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05); if (raw < .2) { slowT = clamp(slowT + (raw > 1 / 42 ? raw : -raw), 0, 3); if (slowT > 2 && ratio > .8) { ratio *= .82; slowT = 0; resize(); } } step(dt); render(); }
 // Dev/test handle
-window.__game = { get S() { return S; }, D, buy, portrait, uiState, buildZone, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get night() { return night; }, P, zones, get act() { return act; }, get world() { return world; }, enterWorld, usePortal, games, portal, hut, step, render, ui, renderer, keys, interact, target, get chaser() { return chaser; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, stop() { renderer.setAnimationLoop(null); } };
+window.__game = { get S() { return S; }, D, buy, portrait, uiState, buildZone, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get night() { return night; }, P, zones, get act() { return act; }, get world() { return world; }, enterWorld, usePortal, games, portal, hut, smithy, easel, raid, studio, step, render, ui, renderer, keys, interact, target, get chaser() { return chaser; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, stop() { renderer.setAnimationLoop(null); } };
 const boot = d => { if (d?.save && !S.steals && d.save.steals) { load(d.save); S.slots.forEach(addLive); home.setPenLevel(S.pen); home.setBarLevel(S.bar); enterWorld(S.world); } wearHat(); wearTrail(); ui.update(uiState()); renderer.setAnimationLoop(frame); setInterval(buildAhead, 250); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ save: plain() })); hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 watchUpdates({ onReady: go => ui.updateReady(go), isIdle: () => !started, beforeReload: save });
